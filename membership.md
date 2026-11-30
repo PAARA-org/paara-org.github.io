@@ -14,7 +14,7 @@ Today, the Palo Alto Amateur Radio Association consists of over 200 members, and
 
 ## Member list
 
-If you want to access the most up-to-date member list, please click [here](https://forms.gle/59r9LmEgWiwoJ7TBA){:target="_blank"}. If you do not know the username and password, please get in touch with the `PAARA Secretary` at <secretary@paara.org>.
+You can access the most up-to-date member list through the [PAARA Member Portal](https://members.paara.org){:target="_blank"}. Sign in using the email address we have on file — a one-time verification code will be sent to your email (no password required). If you have trouble signing in or are not sure which email address is on file, please contact the PAARA Secretary at <secretary@paara.org>.
 
 
 ## Special Life Memberships
@@ -47,8 +47,8 @@ Membership is available to all persons interested in Amateur radio. There is no 
 ## How do I join?
 
 There are two steps required to join PAARA:
-1. Fill in the online [membership application form](https://docs.google.com/forms/d/e/1FAIpQLScLMP-zbG2bEo7vGKKo813y-EPqIPW9LjH38Cyfx6iRtQtUhg/viewform?usp=sharing&ouid=110605337745431033132){:target="_blank"}
-2. [Pay the membership dues](/membership/pay.html) (waived for new hams - read [here](/newham.html){:target="_blank"})
+1. Submit the online [membership application in the PAARA Member Portal](https://members.paara.org/join){:target="_blank"}
+2. [Pay the membership dues](/membership/pay.html) (waived for new hams — see the [New Hams page](/newham.html))
 
 ## How do I renew my membership?
 
@@ -56,7 +56,7 @@ There are two steps required to join PAARA:
 
 ## How do I update my personal information?
 
-If you need to update your personal information, please fill the [membership application form](https://docs.google.com/forms/d/e/1FAIpQLScLMP-zbG2bEo7vGKKo813y-EPqIPW9LjH38Cyfx6iRtQtUhg/viewform?usp=sharing&ouid=110605337745431033132){:target="_blank"} one more time and leave a comment just before clicking submit..
+Sign in to the [PAARA Member Portal](https://members.paara.org){:target="_blank"} using the email address on file (with a one-time verification code sent to your email) and update your profile directly. If you need help or no longer have access to the email address on file, please contact the PAARA Secretary at <secretary@paara.org>.
 
 ## How can I order a badge?
 
