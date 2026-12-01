@@ -76,25 +76,146 @@
 
 ## Appointed Positions
 
-**Position** | **Name** | **Call Sign** | **Email**
----|---|---|---
-`ASVARO Representative`           | **Clark Martin**          | KK6ISP    | <KK6ISP@ARRL.net>
-`Badge Coordinator`               | **Doug Teter**            | KG6LWE    | <kg6lwe@paara.org>
-`Database`                        | **Ric Hulett**            | N6AJS     | <n6ajs@paara.org>
-`Field Day Coordinator`           | **Doug Teter**            | KG6LWE    | <kg6lwe@paara.org>
-`Field Trip Coordinator`          | **Rob Fenn**              | KC6TYD    | <kc6tyd@paara.org>
-`Fund Raising Coordinator`        | _OPEN_                    |           | 
-`Historian`                       | _OPEN_                    |           |
-`Membership`                      | **Ric Hulett**            | N6AJS     | <n6ajs@paara.org>
-`Property Manager`                | **Doug Teter**            | KG6LWE    | <kg6lwe@paara.org>
-`Public Affairs`                  | _OPEN_                    |           |
-`QSL Manager`                     | **Ric Hulett**            | N6AJS     | <n6ajs@paara.org>
-`Raffle Coordinator`              | **Rob Fenn**              | KC6TYD    | <kc6tyd@paara.org>
-`Speaker Coordinator`             | **Rob Fenn**              | KC6TYD    | <kc6tyd@paara.org>
-`Station Trustee - W6ARA`         | **Bob Ridenour**          | KN6YGN    | <kn6ygn@paara.org>
-`Station Trustee - W6OTX`         | **Christopher Hoover**    | AI6KG     | <ai6kg@arrl.net>
-`Station Trustee - K6YQT`         | **Doug Teter**            | KG6LWE    | <kg6lwe@paara.org>
-`Station Trustee - K6OTA`         | **Sorin Constantinescu**  | KN6YUH    | <kn6yuh@paara.org>
-`Technical Coordinator`           | **Christopher Hoover**    | AI6KG     | <ai6kg@arrl.net>
-`Webmaster`                       | **Shrikumar H.**          | KA6Q      | <shri.paara@enablery.org>
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Position</th>
+      <th scope="col">Name</th>
+      <th scope="col">Call Sign</th>
+      <th scope="col">Email</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ASVARO Representative</code></td>
+      <td><strong>Clark Martin</strong></td>
+      <td>KK6ISP</td>
+      <td><a href="mailto:KK6ISP@ARRL.net">KK6ISP@ARRL.net</a></td>
+    </tr>
+    <tr>
+      <td><code>Badge Coordinator</code></td>
+      <td><strong>Doug Teter</strong></td>
+      <td>KG6LWE</td>
+      <td><a href="mailto:kg6lwe@paara.org">kg6lwe@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Database</code></td>
+      <td><strong>Ric Hulett</strong></td>
+      <td>N6AJS</td>
+      <td><a href="mailto:n6ajs@paara.org">n6ajs@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Field Day Coordinator</code></td>
+      <td><strong>Doug Teter</strong></td>
+      <td>KG6LWE</td>
+      <td><a href="mailto:kg6lwe@paara.org">kg6lwe@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Field Trip Coordinator</code></td>
+      <td><strong>Rob Fenn</strong></td>
+      <td>KC6TYD</td>
+      <td><a href="mailto:kc6tyd@paara.org">kc6tyd@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Fund Raising Coordinator</code></td>
+      <td><em>OPEN</em></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><code>Historian</code></td>
+      <td><em>OPEN</em></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><code>Membership</code></td>
+      <td><strong>Ric Hulett</strong></td>
+      <td>N6AJS</td>
+      <td><a href="mailto:n6ajs@paara.org">n6ajs@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Property Manager</code></td>
+      <td><strong>Doug Teter</strong></td>
+      <td>KG6LWE</td>
+      <td><a href="mailto:kg6lwe@paara.org">kg6lwe@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Public Affairs</code></td>
+      <td><em>OPEN</em></td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><code>QSL Manager</code></td>
+      <td><strong>Ric Hulett</strong></td>
+      <td>N6AJS</td>
+      <td><a href="mailto:n6ajs@paara.org">n6ajs@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Raffle Coordinator</code></td>
+      <td><strong>Rob Fenn</strong></td>
+      <td>KC6TYD</td>
+      <td><a href="mailto:kc6tyd@paara.org">kc6tyd@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Speaker Coordinator</code></td>
+      <td><strong>Rob Fenn</strong></td>
+      <td>KC6TYD</td>
+      <td><a href="mailto:kc6tyd@paara.org">kc6tyd@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Station Trustee - W6ARA</code></td>
+      <td><strong>Bob Ridenour</strong></td>
+      <td>KN6YGN</td>
+      <td><a href="mailto:kn6ygn@paara.org">kn6ygn@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Station Trustee - W6OTX</code></td>
+      <td><strong>Christopher Hoover</strong></td>
+      <td>AI6KG</td>
+      <td><a href="mailto:ai6kg@arrl.net">ai6kg@arrl.net</a></td>
+    </tr>
+    <tr>
+      <td><code>Station Trustee - K6YQT</code></td>
+      <td><strong>Doug Teter</strong></td>
+      <td>KG6LWE</td>
+      <td><a href="mailto:kg6lwe@paara.org">kg6lwe@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Station Trustee - K6OTA</code></td>
+      <td><strong>Sorin Constantinescu</strong></td>
+      <td>KN6YUH</td>
+      <td><a href="mailto:kn6yuh@paara.org">kn6yuh@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><code>Technical Coordinator</code></td>
+      <td><strong>Christopher Hoover</strong></td>
+      <td>AI6KG</td>
+      <td><a href="mailto:ai6kg@arrl.net">ai6kg@arrl.net</a></td>
+    </tr>
+    <tr>
+      <td rowspan="5"><code>Webmasters</code></td>
+      <td><strong>Alan Zhao</strong></td>
+      <td>AK6AD</td>
+      <td rowspan="5"><a href="mailto:webmaster@paara.org">webmaster@paara.org</a></td>
+    </tr>
+    <tr>
+      <td><strong>Ben Glick</strong></td>
+      <td>KN6UBF</td>
+    </tr>
+    <tr>
+      <td><strong>Jay Vana</strong></td>
+      <td>W6JY</td>
+    </tr>
+    <tr>
+      <td><strong>Sorin Constantinescu</strong></td>
+      <td>KN6YUH</td>
+    </tr>
+    <tr>
+      <td><strong>Tae Kang</strong></td>
+      <td>N6TAE</td>
+    </tr>
+  </tbody>
+</table>
 
