@@ -38,8 +38,12 @@ Around 2021 (during the COVID pandemic), we started recording our monthly presen
 ## Past Meetings
 
 
+### 2027
+
+
 ### 2026
 
+* [202612](/meetings/2026/202612.html)  **Eric Swartz, WA6HHQ** : `What's new at Elecraft` (<mark>with video</mark>)
 * [202611](/meetings/2026/202611.html)  **Roy Gross KM6EOO** : `Scalable Phased Arrays with QuadRF` (<mark>with video</mark>)
 * [202610](/meetings/2026/202610.html)  : `All-Year DX Contest` (<mark>with video</mark>)
 * [202609](/meetings/2026/202609.html)  **Benjamin Friedlander AD6JA** : `Radio Direction Finding -  History and Techniques` (<mark>with video</mark>)
