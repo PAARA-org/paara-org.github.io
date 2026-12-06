@@ -1,5 +1,7 @@
 - name: Contact Us
   link: /officers.html
+- name: Member Portal
+  link: https://members.paara.org
 - name: Loan Program
   link: /loan.html
 - name: Donate

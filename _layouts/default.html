@@ -62,6 +62,9 @@
           {% endfor %}
           <hr>
           {% for item in site.data.bottomsection %}
+            {% if item.link contains '://' %}
+            <a class="sidebar" href="{{ item.link }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.name }} (opens in a new tab)">{{ item.name }}<svg class="sidebar-external-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></a><br>
+            {% else %}
             {% assign item_link_with_baseurl = item.link | relative_url %}
             {% assign is_current = false %}
             {% if page.url == item.link or page.url == item_link_with_baseurl %}
@@ -76,6 +79,7 @@
               {% endif %}
             {% endif %}
             <a class="sidebar{% if is_current %} current{% endif %}"{% if is_current %} aria-current="page"{% endif %} href="{{ item_link_with_baseurl }}">{{ item.name }}</a><br>
+            {% endif %}
           {% endfor %}
             </nav>
         </aside>
