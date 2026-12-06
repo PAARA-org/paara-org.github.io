@@ -10,6 +10,13 @@
   color: black;
 }
 
+.sidebar-external-icon {
+  display: inline-block;
+  margin-left: 0.3em;
+  vertical-align: -0.08em;
+  flex-shrink: 0;
+}
+
 .mobile-navigation-bar,
 .mobile-drawer:not([open]) {
   display: none;
