@@ -219,3 +219,25 @@
   </tbody>
 </table>
 
+## Leadership History (1971–2026) {#leadership-history}
+
+Explore 55 years of recorded PAARA leadership from 1971 through 2026 — **152 unique leaders** and **340 service records** spanning elected Officers (President, Vice President, Treasurer, Secretary), Board Chairmen (1971–85), Board of Directors, Board-Assigned Positions, and PAARAgraphs Editors. Gold stars (★) highlight still-active PAARA members, and badges mark leaders serving in 2026.
+
+<figure class="leadership-banner-preview">
+  <a href="/assets/pdfs/PAARA_Leadership_Banner_SinglePage.pdf">
+    <img src="/images/paara-leadership-banner-preview.jpg" width="1400" height="353" alt="PAARA 55 Years of Leadership banner (1971–2026) showing a continuous timeline of elected officers and directors above decade-by-decade lists of board-assigned positions and PAARAgraphs editors">
+  </a>
+  <figcaption>Preview of the 1971–2026 PAARA Leadership Banner. Select the image to open the full-resolution single-page PDF.</figcaption>
+</figure>
+
+Two PDF editions are available:
+
+* **Single-Page Panoramic Banner** (61.8″ × 15.6″, 1.8 MB) — Continuous 56-year timeline on one wide sheet; best for zooming and panning on screen or printing on a large-format plotter.<br>
+  [View single-page PDF](/assets/pdfs/PAARA_Leadership_Banner_SinglePage.pdf) · <a href="/assets/pdfs/PAARA_Leadership_Banner_SinglePage.pdf" download>Download single-page PDF</a>
+* **12-Page Tiled Printable Edition** (US Letter landscape, 2.8 MB) — Organized into 2 rows × 6 columns (one column per decade, 1970s–2020s) with blue trim marks so you can browse decade by decade or print on standard 8.5″ × 11″ paper and assemble into a wall banner.<br>
+  [View 12-page PDF](/assets/pdfs/PAARA_Leadership_Banner_12Page.pdf) · <a href="/assets/pdfs/PAARA_Leadership_Banner_12Page.pdf" download>Download 12-page PDF</a>
+
+Members can also search the live archive in the [PAARA Member Portal Leadership Archive](https://members.paara.org/leadership){:target="_blank"} (requires signing in to the Member Portal using the email address on file).
+
+Spot a correction or have earlier historical leadership records to share? Please contact the PAARA Secretary at <secretary@paara.org>.
+
