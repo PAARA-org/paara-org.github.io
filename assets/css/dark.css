@@ -209,3 +209,16 @@ html[data-theme="dark"] .custom-notice {
 html[data-theme="dark"] .custom-notice strong {
   color: #6cb0f0 !important; /* 6.4:1 on the box background */
 }
+
+html[data-theme="dark"] .leadership-banner-preview a {
+  border-color: #2d333b;
+}
+html[data-theme="dark"] .leadership-banner-preview a:hover {
+  border-color: #6cb0f0;
+}
+html[data-theme="dark"] .leadership-banner-preview a:focus-visible {
+  outline-color: #6cb0f0;
+}
+html[data-theme="dark"] .leadership-banner-preview figcaption {
+  color: #a3aab4;
+}

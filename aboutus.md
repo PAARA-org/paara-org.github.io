@@ -18,6 +18,7 @@ In addition to the monthly club meetings, PAARA runs a weekly Net and Swap sessi
 * [PAARA Constitution](/constitution.html) - Recently found among a collection of historical PAARA documents.
 * [PAARA Bylaws](/bylaws.html) - Current bylaws of PAARA, as last amended in 2007. The original bylaws are also available for historical interest.
 * [PAARA Articles of Incorporation](incorporation.html) - This document was created in order for PAARA to be incorporated as a 501 (c) (4) tax-exempt corporation.
+* [PAARA Leadership History (1971–2026)](/officers.html#leadership-history) - Printable banners and archive of PAARA officers, directors, board-assigned positions, and PAARAgraphs editors.
 * Menlo Park C_D Radio Club Constitution - The founding document of the Menlo Park Civil Defense Radio Club.
 * Menlo Park C_D Radio Club Bylaws - Rules governing the normal operation of the club.
 

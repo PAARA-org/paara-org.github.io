@@ -193,3 +193,37 @@ pre code {
     color: #2268b2;
   }
 }
+
+/* Clickable leadership banner preview on officers page. Dark mode colors in dark.css. */
+.leadership-banner-preview {
+  margin: 16px 0 20px;
+}
+
+.leadership-banner-preview a {
+  display: block;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.leadership-banner-preview a:hover {
+  border-color: #2268b2;
+}
+
+.leadership-banner-preview a:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+}
+
+.leadership-banner-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.leadership-banner-preview figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #555;
+}
