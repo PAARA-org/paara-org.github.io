@@ -23,17 +23,32 @@ def validator(file)
   end
 end
 
-def retryable_validation_error?(error)
-  return true if RETRYABLE_NETWORK_ERRORS.any? { |klass| error.is_a?(klass) }
-  return false unless error.is_a?(Net::HTTPFatalError)
+def unwrap_validator_error(error)
+  return error.cause if error.is_a?(W3CValidators::ValidatorUnavailable) && error.cause
 
-  RETRYABLE_HTTP_STATUSES.cover?(error.response.code.to_i)
+  error
+end
+
+def retryable_http_error?(error)
+  return false unless error.respond_to?(:response) && error.response.respond_to?(:code)
+
+  code = error.response.code.to_i
+  code == 429 || RETRYABLE_HTTP_STATUSES.cover?(code)
+end
+
+def retryable_validation_error?(error)
+  target = unwrap_validator_error(error)
+  return true if target.is_a?(W3CValidators::ValidatorUnavailable)
+  return true if RETRYABLE_NETWORK_ERRORS.any? { |klass| target.is_a?(klass) }
+
+  retryable_http_error?(target)
 end
 
 def validation_error_message(error)
-  return "validator service returned #{error.response.code}" if error.is_a?(Net::HTTPFatalError)
+  target = unwrap_validator_error(error)
+  return "validator service returned #{target.response.code}" if target.respond_to?(:response) && target.response.respond_to?(:code)
 
-  "#{error.class}: #{error.message}"
+  "#{target.class}: #{target.message}"
 end
 
 def validate_file_with_retries(file, path)
