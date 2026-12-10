@@ -13,6 +13,7 @@ permissions:
 jobs:
   check:
     name: Check external links
+    if: github.repository == 'PAARA-org/paara-org.github.io'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,7 +23,7 @@ jobs:
           cache: 'npm'
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: 3.3.0
+          ruby-version: '3.3'
           bundler-cache: true
       - name: Build site
         run: |

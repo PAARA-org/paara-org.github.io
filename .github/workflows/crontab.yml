@@ -6,6 +6,7 @@ on:
 jobs:
   create_issue:
     name: Rollover website after this month's club meeting
+    if: github.repository == 'PAARA-org/paara-org.github.io'
     runs-on: ubuntu-latest
     permissions:
       issues: write
