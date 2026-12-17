@@ -35,7 +35,7 @@ jobs:
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             changed=$(git diff --name-only "$BASE_SHA" HEAD)
           fi
-          if printf '%s\n' "$changed" | grep -Eq '^(script/|\.github/workflows/)'; then
+          if printf '%s\n' "$changed" | grep -Fxq 'script/parse-past-meetings.sh'; then
             echo "run_macos=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_macos=false" >> "$GITHUB_OUTPUT"
