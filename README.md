@@ -106,18 +106,31 @@ The following steps must be followed:
 
 ## How to add a new newsletter (PAARAgraphs issue) via script
 
-1. Ensure you have a Github fine-grained access token
-  a. Login to Github
-  b. Navigate to **Developer settings** (bottom of left sidebar)
-  c. Click **Personal access tokens** -> **Fine-grained tokens**
-  d. Click **Generate new token**
-  e. Give it a name and your desired expiration. You shouldn't need to change anything else
-  f. Click **Generate token**
-  g. **Copy the token** - you won't be able to see it again
-2. Ensure you've uploaded the PAARAgraphs issue to the [PAARAgraphs repo](https://github.com/PAARA-org/PAARAgraphs/)
-3. Fork this repository if you haven't already, and create a new branch for the addition (`git checkout -b <branch>`)
-4. Run `GITHUB_TOKEN=<token_from_step_1> ./script/generate-newsletter.py > newsletter.md`
-5. Push the repo up and create a pull request (`git push -u origin <branch>`, click the link in the output to create a pull request)
+The archive table in `newsletter.md` is synced from the PDFs published in the [PAARAgraphs repository](https://github.com/PAARA-org/PAARAgraphs).
+
+### Automatic updates
+
+The **Update PAARAgraphs Newsletter** GitHub Action (`.github/workflows/update-newsletter.yml`) runs every 2 days at 11:00 UTC—1 hour after `PAARA-org/MemberRoster`'s archive sync (`0 10 */2 * *`)—and can be triggered any time from **Actions -> Update PAARAgraphs Newsletter -> Run workflow**. Whenever new PDFs appear in `PAARA-org/PAARAgraphs`, it updates `newsletter.md` and opens a pull request for `@PAARA-org/webmasters` to review.
+
+### Maintainer setup (GitHub App)
+
+The workflow uses a GitHub App so its pull requests trigger CI checks automatically. On `PAARA-org/paara-org.github.io`, configure:
+
+* **Repository secrets**: `NEWSLETTER_BOT_APP_ID` and `NEWSLETTER_BOT_PRIVATE_KEY`
+* **Repository permissions**: `Contents: Read and write` and `Pull requests: Read and write`
+* **Organization permissions**: `Members: Read-only` (needed to request review from `@PAARA-org/webmasters`)
+
+### Manual usage
+
+You can also run the sync script locally from the repository root:
+
+```bash
+go run ./script/sync-newsletter
+```
+
+* Pass `-dry-run` to preview changes without modifying `newsletter.md`: `go run ./script/sync-newsletter -dry-run`
+* Optionally pass a GitHub token for higher API rate limits: `GITHUB_TOKEN=<token> go run ./script/sync-newsletter`
+* Commit the updated `newsletter.md` on a branch and open a pull request.
 
 ## How to add and synchronize photo albums (Google Drive)
 

@@ -1,0 +1,149 @@
+name: Update PAARAgraphs Newsletter
+
+on:
+  schedule:
+    # Run every 2 days at 11:00 UTC (3:00 AM PST / 4:00 AM PDT), 1 hour after
+    # PAARA-org/MemberRoster paaragraphs-archive.yml ('0 10 */2 * *')
+    - cron: '0 11 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-newsletter
+  cancel-in-progress: false
+
+jobs:
+  update-newsletter:
+    name: Sync PAARAgraphs newsletter archive
+    if: github.repository == 'PAARA-org/paara-org.github.io'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.NEWSLETTER_BOT_APP_ID }}
+          private-key: ${{ secrets.NEWSLETTER_BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.22'
+          # No go.sum (stdlib only), so there is nothing to cache.
+          cache: false
+
+      - name: Sync newsletter archive
+        id: sync
+        env:
+          # Use GITHUB_TOKEN (not the App token) to read public PAARA-org/PAARAgraphs
+          # so this works even when the GitHub App is installed only on this repository.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          result_file="$(mktemp)"
+          body_file=""
+          trap 'rm -f "$result_file" ${body_file:+"$body_file"}' EXIT
+
+          go run ./script/sync-newsletter -json > "$result_file"
+          cat "$result_file"
+
+          changed_json="$(jq -r '.changed' "$result_file")"
+          if [ "$changed_json" != "true" ] || git diff --quiet newsletter.md; then
+            echo "No changes to newsletter.md."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          added_count="$(jq -r '(.added // []) | length' "$result_file")"
+          removed_count="$(jq -r '(.removed // []) | length' "$result_file")"
+
+          if [ "$added_count" -ge 1 ] && [ "$added_count" -le 3 ] && [ "$removed_count" -eq 0 ]; then
+            added_list="$(jq -r '(.added // []) | join(", ")' "$result_file")"
+            title="Add ${added_list} PAARAgraphs"
+          elif [ "$added_count" -gt 3 ] && [ "$removed_count" -eq 0 ]; then
+            title="Add ${added_count} new PAARAgraphs issues"
+          else
+            title="Update PAARAgraphs newsletter archive"
+          fi
+          title="$(printf '%s' "$title" | tr '\r\n' ' ')"
+
+          body_file="$(mktemp)"
+          {
+            echo 'Updates `newsletter.md` to match the issues currently published in [PAARA-org/PAARAgraphs](https://github.com/PAARA-org/PAARAgraphs).'
+            if [ "$added_count" -gt 0 ]; then
+              echo
+              echo "### Added"
+              jq -r '(.added // [])[] | "- " + .' "$result_file"
+            fi
+            if [ "$removed_count" -gt 0 ]; then
+              echo
+              echo "### Removed"
+              jq -r '(.removed // [])[] | "- " + .' "$result_file"
+            fi
+            echo
+            echo "cc @PAARA-org/webmasters for review."
+          } > "$body_file"
+
+          eof="EOF_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          {
+            echo "changed=true"
+            echo "title=${title}"
+            echo "body<<${eof}"
+            cat "$body_file"
+            echo "${eof}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Commit changes and open or update PR
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          PR_TITLE: ${{ steps.sync.outputs.title }}
+          PR_BODY: ${{ steps.sync.outputs.body }}
+        run: |
+          set -euo pipefail
+          body_file="$(mktemp)"
+          trap 'rm -f "$body_file"' EXIT
+
+          app_slug="${APP_SLUG:-paara-newsletter-bot}"
+          bot_name="${app_slug}[bot]"
+          bot_id="$(gh api "/users/${app_slug}%5Bbot%5D" --jq '.id' 2>/dev/null || true)"
+          case "$bot_id" in
+            ''|*[!0-9]*) bot_id="" ;;
+          esac
+          if [ -n "$bot_id" ]; then
+            bot_email="${bot_id}+${bot_name}@users.noreply.github.com"
+          else
+            bot_email="41898282+github-actions[bot]@users.noreply.github.com"
+          fi
+
+          git config user.name "$bot_name"
+          git config user.email "$bot_email"
+
+          git checkout -B auto/update-newsletter
+          git add newsletter.md
+          git commit -m "$PR_TITLE"
+          git push --force origin auto/update-newsletter
+
+          printf '%s\n' "$PR_BODY" > "$body_file"
+
+          pr_number="$(gh pr list --head auto/update-newsletter --base master --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr_number" ]; then
+            gh pr edit "$pr_number" --title "$PR_TITLE" --body-file "$body_file"
+            pr_ref="$pr_number"
+          else
+            pr_ref="$(gh pr create \
+              --base master \
+              --head auto/update-newsletter \
+              --title "$PR_TITLE" \
+              --body-file "$body_file")"
+          fi
+
+          gh pr edit "$pr_ref" --add-reviewer PAARA-org/webmasters || \
+            echo "::warning::Could not request team review from PAARA-org/webmasters; verify the GitHub App has Organization Members: read permission."
