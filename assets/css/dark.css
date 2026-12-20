@@ -27,7 +27,12 @@
 @media print {
   .mobile-navigation-bar,
   .mobile-drawer,
-  .theme-toggle {
+  .theme-toggle,
+  .newsletter-toolbar,
+  .newsletter-spotlight-actions,
+  .newsletter-decade-chevron,
+  .newsletter-missing-mobile,
+  .sr-only {
     display: none;
   }
 }
@@ -166,8 +171,36 @@ html[data-theme="dark"] hr {
 }
 
 html[data-theme="dark"] table,
-html[data-theme="dark"] td {
+html[data-theme="dark"] td,
+html[data-theme="dark"] th,
+html[data-theme="dark"] #main-content td,
+html[data-theme="dark"] #main-content th {
   border-color: #2d333b;
+}
+
+html[data-theme="dark"] #main-content th {
+  color: #e6e9ee;
+  background-color: #1c2128;
+}
+
+html[data-theme="dark"] #main-content tbody tr {
+  background-color: #14171c;
+}
+
+html[data-theme="dark"] #main-content tbody tr:nth-child(even) {
+  background-color: #181c22;
+}
+
+html[data-theme="dark"] #main-content td {
+  color: #c7cbd1;
+}
+
+html[data-theme="dark"] #main-content table a {
+  color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content table a:hover {
+  color: #8cc4f7;
 }
 
 html[data-theme="dark"] form {
@@ -221,4 +254,244 @@ html[data-theme="dark"] .leadership-banner-preview a:focus-visible {
 }
 html[data-theme="dark"] .leadership-banner-preview figcaption {
   color: #a3aab4;
+}
+
+/* NEWSLETTER ARCHIVE (style.scss) */
+
+html[data-theme="dark"] .newsletter-spotlight {
+  background-color: #19222d;
+  border-color: #2c3e52;
+  border-left-color: #6cb0f0;
+}
+
+html[data-theme="dark"] .newsletter-spotlight-eyebrow {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .newsletter-spotlight-title {
+  color: #e6e9ee;
+}
+
+html[data-theme="dark"] .newsletter-spotlight-meta {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] #main-content a.newsletter-spotlight-primary {
+  color: #0d1b2a;
+  background-color: #6cb0f0;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.newsletter-spotlight-primary:hover {
+  color: #0d1b2a;
+  background-color: #8cc4f7;
+  border-color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content a.newsletter-spotlight-secondary {
+  color: #8cc4f7;
+  background-color: transparent;
+  border-color: #364b63;
+}
+
+html[data-theme="dark"] #main-content a.newsletter-spotlight-secondary:hover {
+  color: #c9e2fb;
+  background-color: #233142;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.newsletter-spotlight-primary:focus-visible,
+html[data-theme="dark"] #main-content a.newsletter-spotlight-secondary:focus-visible,
+html[data-theme="dark"] #main-content a.newsletter-staff-jump:focus-visible,
+html[data-theme="dark"] .newsletter-toggle-all:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content a.newsletter-staff-jump {
+  color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.newsletter-staff-jump:hover {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .newsletter-toggle-all {
+  color: #8cc4f7;
+  background-color: #1c2128;
+  border-color: #2d3744;
+}
+
+html[data-theme="dark"] .newsletter-toggle-all:hover {
+  color: #c9e2fb;
+  background-color: #232d3b;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] details.newsletter-decade {
+  background-color: #14171c;
+  border-color: #2d333b;
+}
+
+html[data-theme="dark"] summary.newsletter-decade-summary {
+  color: #e6e9ee;
+  background-color: #1c2430;
+}
+
+html[data-theme="dark"] summary.newsletter-decade-summary:hover {
+  background-color: #222c3b;
+}
+
+html[data-theme="dark"] summary.newsletter-decade-summary:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] details.newsletter-decade[open] > summary.newsletter-decade-summary {
+  border-bottom-color: #2d333b;
+}
+
+html[data-theme="dark"] .newsletter-decade-heading {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .newsletter-decade-meta {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] .newsletter-decade-chevron {
+  color: #9aa4b2;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive {
+  background-color: #14171c;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive thead th {
+  color: #e6e9ee;
+  background-color: #1c2430;
+  border-bottom-color: #364559;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive tbody tr {
+  background-color: #14171c;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive tbody tr:nth-child(even) {
+  background-color: #1a1f26;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive tbody tr:hover {
+  background-color: #202733;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive tbody th.newsletter-year {
+  color: #e6e9ee;
+  background-color: transparent;
+  border-right-color: #262c36;
+  border-bottom-color: #262c36;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive tbody td.newsletter-cell {
+  background-color: transparent;
+  border-bottom-color: #262c36;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive a.newsletter-issue {
+  color: #6cb0f0;
+  background-color: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive a.newsletter-issue:hover {
+  color: #0d1b2a;
+  background-color: #6cb0f0;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-archive a.newsletter-issue:focus-visible {
+  color: #c9e2fb;
+  background-color: #233347;
+  border-color: #8cc4f7;
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] .newsletter-missing-desktop {
+  color: #8b949e;
+}
+
+html[data-theme="dark"] #main-content table.newsletter-staff a:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+@media only screen and (max-width: 767px) {
+  html[data-theme="dark"] .newsletter-decade-body {
+    background-color: #14171c;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-archive {
+    background-color: transparent;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-archive tbody tr,
+  html[data-theme="dark"] #main-content table.newsletter-archive tbody tr:nth-child(even),
+  html[data-theme="dark"] #main-content table.newsletter-archive tbody tr:hover {
+    background-color: #1c2128;
+    border-color: #2d333b;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-archive tbody th.newsletter-year {
+    border-bottom-color: #2d333b;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-archive tbody td.newsletter-cell.is-missing {
+    background-color: #161b22;
+    border-color: #2d333b;
+  }
+
+  html[data-theme="dark"] .newsletter-missing-mobile {
+    color: #9aa4b2;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-archive a.newsletter-issue {
+    color: #8cc4f7;
+    background-color: #1c2736;
+    border-color: #2c3f56;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-archive a.newsletter-issue:hover {
+    color: #0d1b2a;
+    background-color: #6cb0f0;
+    border-color: #6cb0f0;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-staff {
+    background-color: transparent;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-staff tbody tr,
+  html[data-theme="dark"] #main-content table.newsletter-staff tbody tr:nth-child(even) {
+    background-color: #1c2128;
+    border-color: #2d333b;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-staff tbody td {
+    background-color: transparent;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(1) {
+    color: #a3adb8;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(2) {
+    color: #e6e9ee;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(3) {
+    color: #8cc4f7;
+    background-color: #1c2736;
+    border-color: #2c3f56;
+  }
+
+  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(4) {
+    border-top-color: #2d333b;
+  }
 }

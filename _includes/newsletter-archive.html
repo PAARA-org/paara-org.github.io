@@ -1,0 +1,148 @@
+{%- assign archive = site.data.newsletters -%}
+{%- assign repo = archive.repo -%}
+{%- assign branch = archive.branch -%}
+{%- assign years = archive.years -%}
+{%- if years and years.size > 0 -%}
+{%- assign max_year = years.first.year -%}
+{%- assign max_month = years.first.months.last -%}
+{%- assign min_year = years.last.year -%}
+{%- assign month_abbrs = "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec" | split: "," -%}
+{%- assign month_names = "January,February,March,April,May,June,July,August,September,October,November,December" | split: "," -%}
+{%- assign total_issues = 0 -%}
+{%- assign seen_decades = "," -%}
+{%- assign decade_list = "" -%}
+{%- for entry in years -%}
+{%- assign total_issues = total_issues | plus: entry.months.size -%}
+{%- assign d = entry.year | divided_by: 10 | times: 10 -%}
+{%- assign token = "," | append: d | append: "," -%}
+{%- unless seen_decades contains token -%}
+{%- assign seen_decades = seen_decades | append: d | append: "," -%}
+{%- if decade_list != "" -%}{%- assign decade_list = decade_list | append: "," -%}{%- endif -%}
+{%- assign decade_list = decade_list | append: d -%}
+{%- endunless -%}
+{%- endfor -%}
+{%- assign decades = decade_list | split: "," -%}
+{%- assign max_idx = max_month | minus: 1 -%}
+{%- assign max_month_name = month_names[max_idx] -%}
+{%- if max_month < 10 -%}
+{%- assign max_mm = "0" | append: max_month -%}
+{%- else -%}
+{%- assign max_mm = max_month | append: "" -%}
+{%- endif -%}
+{%- assign max_yy_num = max_year | modulo: 100 -%}
+{%- if max_yy_num < 10 -%}
+{%- assign max_yy = "0" | append: max_yy_num -%}
+{%- else -%}
+{%- assign max_yy = max_yy_num | append: "" -%}
+{%- endif -%}
+{%- assign latest_raw_url = "https://github.com/" | append: repo | append: "/blob/" | append: branch | append: "/" | append: max_year | append: "/graph" | append: max_mm | append: max_yy | append: ".pdf?raw=true" -%}
+{%- assign latest_viewer_url = "https://docs.google.com/viewer?url=" | append: latest_raw_url -%}
+<div class="newsletter-spotlight">
+  <div class="newsletter-spotlight-info">
+    <div class="newsletter-spotlight-eyebrow">Latest archived issue</div>
+    <div class="newsletter-spotlight-title">{{ max_month_name }} {{ max_year }} PAARAgraphs</div>
+    <div class="newsletter-spotlight-meta">{{ total_issues }} archived issues, {{ min_year }}&ndash;{{ max_year }}</div>
+  </div>
+  <div class="newsletter-spotlight-actions">
+    <a class="newsletter-spotlight-primary" href="{{ latest_viewer_url }}" target="_blank" rel="noopener noreferrer" aria-label="Read {{ max_month_name }} {{ max_year }} (PDF) — opens in a new tab">Read {{ max_month_name }} {{ max_year }} (PDF)</a>
+    <a class="newsletter-spotlight-secondary" href="{{ latest_raw_url }}" target="_blank" rel="noopener noreferrer" aria-label="Direct PDF — {{ max_month_name }} {{ max_year }} PAARAgraphs (opens in a new tab)">Direct PDF</a>
+  </div>
+</div>
+
+<div class="newsletter-toolbar">
+  <a class="newsletter-staff-jump" href="#staff">Jump to Staff <span aria-hidden="true">&darr;</span></a>
+  <button type="button" class="newsletter-toggle-all" id="newsletter-toggle-all" hidden>Expand all decades</button>
+</div>
+
+<div class="newsletter-decades-list">
+{%- for d_str in decades -%}
+{%- assign d = d_str | plus: 0 -%}
+{%- assign decade_issues = 0 -%}
+{%- assign decade_max_year = 0 -%}
+{%- assign decade_min_year = 0 -%}
+{%- for entry in years -%}
+{%- assign entry_d = entry.year | divided_by: 10 | times: 10 -%}
+{%- if entry_d == d -%}
+{%- if decade_max_year == 0 -%}{%- assign decade_max_year = entry.year -%}{%- endif -%}
+{%- assign decade_min_year = entry.year -%}
+{%- assign decade_issues = decade_issues | plus: entry.months.size -%}
+{%- endif -%}
+{%- endfor %}
+<details class="newsletter-decade" id="decade-{{ d }}s"{% if forloop.first %} open{% endif %}>
+  <summary class="newsletter-decade-summary">
+    <span class="newsletter-decade-heading">{{ d }}s</span>
+    <span class="newsletter-decade-meta">{% if decade_min_year == decade_max_year %}{{ decade_max_year }}{% else %}{{ decade_min_year }}&ndash;{{ decade_max_year }}{% endif %} &middot; {{ decade_issues }} {% if decade_issues == 1 %}issue{% else %}issues{% endif %}</span>
+    <svg class="newsletter-decade-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5 10 12.5 15 7.5"/></svg>
+  </summary>
+  <div class="newsletter-decade-body">
+  <table class="newsletter-archive">
+    <caption class="sr-only">PAARAgraphs {{ d }}s archive by year and month</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="newsletter-year-col">Year</th>
+        {%- for abbr in month_abbrs %}
+        <th scope="col">{{ abbr }}</th>
+        {%- endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- for entry in years -%}
+      {%- assign entry_d = entry.year | divided_by: 10 | times: 10 -%}
+      {%- if entry_d == d -%}
+      {%- assign year = entry.year -%}
+      {%- assign yy_num = year | modulo: 100 -%}
+      {%- if yy_num < 10 -%}
+      {%- assign yy = "0" | append: yy_num -%}
+      {%- else -%}
+      {%- assign yy = yy_num | append: "" -%}
+      {%- endif %}
+      <tr>
+        <th scope="row" class="newsletter-year">{{ year }}</th>
+        {%- for m in (1..12) -%}
+        {%- assign idx = m | minus: 1 -%}
+        {%- assign abbr = month_abbrs[idx] -%}
+        {%- assign full_name = month_names[idx] -%}
+        {%- if m < 10 -%}
+        {%- assign mm = "0" | append: m -%}
+        {%- else -%}
+        {%- assign mm = m | append: "" -%}
+        {%- endif -%}
+        {%- if entry.months contains m %}
+        <td class="newsletter-cell has-issue"><a class="newsletter-issue" href="https://docs.google.com/viewer?url=https://github.com/{{ repo }}/blob/{{ branch }}/{{ year }}/graph{{ mm }}{{ yy }}.pdf?raw=true" target="_blank" rel="noopener noreferrer" aria-label="{{ full_name }} {{ year }} PAARAgraphs (PDF, opens in a new tab)">{{ abbr }}</a></td>
+        {%- elsif year == max_year and m > max_month %}
+        <td class="newsletter-cell is-future"><span class="sr-only">{{ full_name }} {{ year }} not yet published</span></td>
+        {%- else %}
+        <td class="newsletter-cell is-missing"><span class="newsletter-missing-desktop" aria-hidden="true">&mdash;</span><span class="newsletter-missing-mobile" aria-hidden="true">{{ abbr }}</span><span class="sr-only">{{ full_name }} {{ year }} not archived</span></td>
+        {%- endif -%}
+        {%- endfor %}
+      </tr>
+      {%- endif -%}
+      {%- endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{%- endfor %}
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById("newsletter-toggle-all");
+  var decades = Array.prototype.slice.call(document.querySelectorAll(".newsletter-decade"));
+  if (!btn || !decades[1]) return;
+  btn.hidden = false;
+  function sync() {
+    var allOpen = decades.every(function (d) { return d.open; });
+    btn.textContent = allOpen ? "Collapse older decades" : "Expand all decades";
+    btn.setAttribute("aria-expanded", allOpen ? "true" : "false");
+  }
+  btn.addEventListener("click", function () {
+    var allOpen = decades.every(function (d) { return d.open; });
+    decades.forEach(function (d, i) { d.open = allOpen ? i === 0 : true; });
+    sync();
+  });
+  decades.forEach(function (d) { d.addEventListener("toggle", sync); });
+  sync();
+})();
+</script>
+{%- endif -%}
