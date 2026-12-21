@@ -22,4 +22,3 @@ PAARAgraphs issues older than 6 months are added to the archive for all to read.
 | Member Profiles     | __VACANT__        |       | |
 | Technical Tips      | Ric Hulett        | N6AJS | <n6ajs@paara.org> |
 | Photographer        | __VACANT__        |       | |
-{: .newsletter-staff}

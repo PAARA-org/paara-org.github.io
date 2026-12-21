@@ -171,36 +171,8 @@ html[data-theme="dark"] hr {
 }
 
 html[data-theme="dark"] table,
-html[data-theme="dark"] td,
-html[data-theme="dark"] th,
-html[data-theme="dark"] #main-content td,
-html[data-theme="dark"] #main-content th {
+html[data-theme="dark"] td {
   border-color: #2d333b;
-}
-
-html[data-theme="dark"] #main-content th {
-  color: #e6e9ee;
-  background-color: #1c2128;
-}
-
-html[data-theme="dark"] #main-content tbody tr {
-  background-color: #14171c;
-}
-
-html[data-theme="dark"] #main-content tbody tr:nth-child(even) {
-  background-color: #181c22;
-}
-
-html[data-theme="dark"] #main-content td {
-  color: #c7cbd1;
-}
-
-html[data-theme="dark"] #main-content table a {
-  color: #6cb0f0;
-}
-
-html[data-theme="dark"] #main-content table a:hover {
-  color: #8cc4f7;
 }
 
 html[data-theme="dark"] form {
@@ -418,10 +390,6 @@ html[data-theme="dark"] .newsletter-missing-desktop {
   color: #8b949e;
 }
 
-html[data-theme="dark"] #main-content table.newsletter-staff a:focus-visible {
-  outline-color: #8cc4f7;
-}
-
 @media only screen and (max-width: 767px) {
   html[data-theme="dark"] .newsletter-decade-body {
     background-color: #14171c;
@@ -461,37 +429,5 @@ html[data-theme="dark"] #main-content table.newsletter-staff a:focus-visible {
     color: #0d1b2a;
     background-color: #6cb0f0;
     border-color: #6cb0f0;
-  }
-
-  html[data-theme="dark"] #main-content table.newsletter-staff {
-    background-color: transparent;
-  }
-
-  html[data-theme="dark"] #main-content table.newsletter-staff tbody tr,
-  html[data-theme="dark"] #main-content table.newsletter-staff tbody tr:nth-child(even) {
-    background-color: #1c2128;
-    border-color: #2d333b;
-  }
-
-  html[data-theme="dark"] #main-content table.newsletter-staff tbody td {
-    background-color: transparent;
-  }
-
-  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(1) {
-    color: #a3adb8;
-  }
-
-  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(2) {
-    color: #e6e9ee;
-  }
-
-  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(3) {
-    color: #8cc4f7;
-    background-color: #1c2736;
-    border-color: #2c3f56;
-  }
-
-  html[data-theme="dark"] #main-content table.newsletter-staff tbody td:nth-child(4) {
-    border-top-color: #2d333b;
   }
 }

@@ -134,7 +134,6 @@
   function sync() {
     var allOpen = decades.every(function (d) { return d.open; });
     btn.textContent = allOpen ? "Collapse older decades" : "Expand all decades";
-    btn.setAttribute("aria-expanded", allOpen ? "true" : "false");
   }
   btn.addEventListener("click", function () {
     var allOpen = decades.every(function (d) { return d.open; });
