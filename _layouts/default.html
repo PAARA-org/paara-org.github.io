@@ -58,7 +58,72 @@
                 {% assign is_current = true %}
               {% endif %}
             {% endif %}
+            {% if item.children %}
+              {% assign any_child_current = false %}
+              {% for sub in item.children %}
+                {% assign sub_link_with_baseurl = sub.link | relative_url %}
+                {% assign sub_match = false %}
+                {% if page.url == sub.link or page.url == sub_link_with_baseurl %}
+                  {% assign sub_match = true %}
+                {% endif %}
+                {% if sub.active_path %}
+                  {% if page.url contains sub.active_path %}
+                    {% assign sub_match = true %}
+                  {% endif %}
+                {% endif %}
+                {% assign sub_prefix_slash = sub.link | remove: '.html' | append: '/' | replace: '//', '/' %}
+                {% if sub_prefix_slash != '/' and sub_prefix_slash != '/index/' %}
+                  {% assign sub_prefix_len = sub_prefix_slash.size %}
+                  {% assign sub_url_start = page.url | slice: 0, sub_prefix_len %}
+                  {% if sub_url_start == sub_prefix_slash %}
+                    {% assign sub_match = true %}
+                  {% endif %}
+                {% endif %}
+                {% if sub_match %}
+                  {% assign any_child_current = true %}
+                {% endif %}
+              {% endfor %}
+              {% assign group_is_open = false %}
+              {% if is_current or any_child_current %}
+                {% assign group_is_open = true %}
+              {% endif %}
+              {% if any_child_current %}
+                {% assign is_current = false %}
+              {% endif %}
+            <div class="sidebar-group">
+              <div class="sidebar-group-row">
+                <a class="sidebar{% if is_current %} current{% endif %}"{% if is_current %} aria-current="page"{% endif %} href="{{ item_link_with_baseurl }}">{{ item.name }}</a>
+                <button type="button" class="sidebar-toggle" aria-expanded="{% if group_is_open %}true{% else %}false{% endif %}" aria-controls="nav-sub-{{ forloop.index }}" aria-label="Toggle {{ item.name }} subpages">
+                  <svg class="sidebar-toggle-chevron" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5 12.5 10 7.5 15"/></svg>
+                </button>
+              </div>
+              <div class="sidebar-sublinks" id="nav-sub-{{ forloop.index }}"{% unless group_is_open %} hidden{% endunless %}>
+                {% for sub in item.children %}
+                  {% assign sub_link_with_baseurl = sub.link | relative_url %}
+                  {% assign sub_is_current = false %}
+                  {% if page.url == sub.link or page.url == sub_link_with_baseurl %}
+                    {% assign sub_is_current = true %}
+                  {% endif %}
+                  {% if sub.active_path %}
+                    {% if page.url contains sub.active_path %}
+                      {% assign sub_is_current = true %}
+                    {% endif %}
+                  {% endif %}
+                  {% assign sub_prefix_slash = sub.link | remove: '.html' | append: '/' | replace: '//', '/' %}
+                  {% if sub_prefix_slash != '/' and sub_prefix_slash != '/index/' %}
+                    {% assign sub_prefix_len = sub_prefix_slash.size %}
+                    {% assign sub_url_start = page.url | slice: 0, sub_prefix_len %}
+                    {% if sub_url_start == sub_prefix_slash %}
+                      {% assign sub_is_current = true %}
+                    {% endif %}
+                  {% endif %}
+                <a class="sidebar sidebar-sublink{% if sub_is_current %} current{% endif %}"{% if sub_is_current %} aria-current="page"{% endif %} href="{{ sub_link_with_baseurl }}">{{ sub.name }}</a>
+                {% endfor %}
+              </div>
+            </div>
+            {% else %}
             <a class="sidebar{% if is_current %} current{% endif %}"{% if is_current %} aria-current="page"{% endif %} href="{{ item_link_with_baseurl }}">{{ item.name }}</a><br>
+            {% endif %}
           {% endfor %}
           <hr>
           {% for item in site.data.bottomsection %}
@@ -145,6 +210,16 @@
           }
         });
         navigation.addEventListener('click', function (event) {
+          var toggle = event.target.closest('.sidebar-toggle');
+          if (toggle) {
+            var target = document.getElementById(toggle.getAttribute('aria-controls'));
+            if (target) {
+              var expanded = toggle.getAttribute('aria-expanded') === 'true';
+              toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+              target.hidden = expanded;
+            }
+            return;
+          }
           if (drawer.open && event.target.closest('a')) drawer.close();
         });
         mobile.addEventListener('change', updateNavigation);

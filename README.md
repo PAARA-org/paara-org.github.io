@@ -55,7 +55,7 @@ Run the `./script/rollover-to-next-month.sh` script from the top repository loca
 [ Step 7: Create a copy of _includes/raffle/202612.md into _includes/raffle.md ]
   Running: 'cp _includes/raffle/202612.md _includes/raffle.md' ...DONE
 [ Step 8: Updating past meeting history ]
-  Running ./script/parse-past-meetings.sh ...DONE
+  Running ./script/parse-past-meetings.py ...DONE
 ```
 
 ## What to do when we know the topic and presenter?
@@ -101,7 +101,7 @@ The following steps must be followed:
 5. Regenerate the past meetings index, which will add the video tag to this meeting as well:
 
 ```bash
-./script/parse-past-meetings.sh > _includes/meetings-template.md
+./script/parse-past-meetings.py
 ```
 
 ## How to add a new newsletter (PAARAgraphs issue) via script

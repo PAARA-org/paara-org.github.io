@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test-parse-script-ubuntu:
-    name: Test parse-past-meetings.sh (ubuntu-latest)
+    name: Test parse-past-meetings.py (ubuntu-latest)
     runs-on: ubuntu-latest
     outputs:
       run_macos: ${{ steps.changes.outputs.run_macos }}
@@ -35,41 +35,35 @@ jobs:
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             changed=$(git diff --name-only "$BASE_SHA" HEAD)
           fi
-          if printf '%s\n' "$changed" | grep -Fxq 'script/parse-past-meetings.sh'; then
+          if printf '%s\n' "$changed" | grep -Fxq 'script/parse-past-meetings.py'; then
             echo "run_macos=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_macos=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Test parse-past-meetings.sh
+      - name: Test parse-past-meetings.py
         run: |
           bash -n script/*.sh
-          chmod +x script/parse-past-meetings.sh
-          script/parse-past-meetings.sh > /tmp/meetings-output.md
-          # Verify output contains expected content
-          if ! grep -q "## Past Meetings" /tmp/meetings-output.md; then
-            echo "Error: Output missing expected '## Past Meetings' header"
-            exit 1
-          fi
-          echo "✓ parse-past-meetings.sh executed successfully on ubuntu-latest"
+          python3 -m py_compile script/parse-past-meetings.py
+          chmod +x script/parse-past-meetings.py
+          ./script/parse-past-meetings.py
+          python3 -c 'import json; data = json.load(open("_data/meetings.json")); assert data, "Expected non-empty meetings data"'
+          echo "✓ parse-past-meetings.py executed successfully on ubuntu-latest"
 
   test-parse-script-macos:
-    name: Test parse-past-meetings.sh (macos-latest)
+    name: Test parse-past-meetings.py (macos-latest)
     runs-on: macos-latest
     needs: test-parse-script-ubuntu
     if: github.event_name == 'pull_request' && needs.test-parse-script-ubuntu.outputs.run_macos == 'true'
     steps:
       - uses: actions/checkout@v7
-      - name: Test parse-past-meetings.sh
+      - name: Test parse-past-meetings.py
         run: |
           bash -n script/*.sh
-          chmod +x script/parse-past-meetings.sh
-          script/parse-past-meetings.sh > /tmp/meetings-output.md
-          # Verify output contains expected content
-          if ! grep -q "## Past Meetings" /tmp/meetings-output.md; then
-            echo "Error: Output missing expected '## Past Meetings' header"
-            exit 1
-          fi
-          echo "✓ parse-past-meetings.sh executed successfully on macos-latest"
+          python3 -m py_compile script/parse-past-meetings.py
+          chmod +x script/parse-past-meetings.py
+          ./script/parse-past-meetings.py
+          python3 -c 'import json; data = json.load(open("_data/meetings.json")); assert data, "Expected non-empty meetings data"'
+          echo "✓ parse-past-meetings.py executed successfully on macos-latest"
 
   test-sync-photos:
     name: Test sync-photos.go

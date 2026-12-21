@@ -1,0 +1,1475 @@
+{
+  "years": [
+    {
+      "year": 2026,
+      "video_count": 12,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2026/202612.html",
+          "topic": "What's new at Elecraft",
+          "has_video": true,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2026/202611.html",
+          "topic": "Scalable Phased Arrays with QuadRF",
+          "has_video": true,
+          "presenter": "Roy Gross KM6EOO"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2026/202610.html",
+          "topic": "All-Year DX Contest",
+          "has_video": true
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2026/202609.html",
+          "topic": "Radio Direction Finding - History and Techniques",
+          "has_video": true,
+          "presenter": "Benjamin Friedlander AD6JA"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2026/202608.html",
+          "topic": "Antenna design, efficiency, and portability",
+          "has_video": true,
+          "presenter": "Greg Mihran, KJ6ER"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2026/202607.html",
+          "topic": "Multiple Topics",
+          "has_video": true,
+          "presenter": "Justin, AI6YM; Ben, KN6UBF; Connie, W6EFI"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2026/202606.html",
+          "topic": "The California Historical Radio Society: Preserving the Foundations of Modern Communication",
+          "has_video": true,
+          "presenter": "Rachel Lee"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2026/202605.html",
+          "topic": "Pushing FT8 Decoding Further",
+          "has_video": true,
+          "presenter": "David KD0BTO"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2026/202604.html",
+          "topic": "Understanding the End-Fed Half-Wave: Design, Configuration, and Performance",
+          "has_video": true,
+          "presenter": "Tim Hale, K5OHY"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2026/202603.html",
+          "topic": "Homebrew Night",
+          "has_video": true,
+          "presenter": "Many, not just one"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2026/202602.html",
+          "topic": "The Stanford AREDN Project: From Concept to Completion",
+          "has_video": true,
+          "presenter": "Rachel Kinoshita (KK6DAC) and Mason Matich (KC3WNY)"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2026/202601.html",
+          "topic": "A 30-Year Late QSO",
+          "has_video": true,
+          "presenter": "Chris Maughan, G7LQX"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "video_count": 12,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2025/202512.html",
+          "topic": "Hear about the latest happenings at Elecraft",
+          "has_video": true,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2025/202511.html",
+          "topic": "Building TARA’s Voice in Tehachapi",
+          "has_video": true,
+          "presenter": "Micah Martin, KN6VUT"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2025/202510.html",
+          "topic": "Building a Station for Satellite & EME Contacts",
+          "has_video": true,
+          "presenter": "Justin Giorgi, AI6YM"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2025/202509.html",
+          "topic": "Volunteer Monitor Program",
+          "has_video": true,
+          "presenter": "Riley Hollingsworth, K4ZDH"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2025/202508.html",
+          "topic": "Amateur Radio at Columbia University - History to Present Day",
+          "has_video": true,
+          "presenter": "Jacob Boxerman (KE2CZX)"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2025/202507.html",
+          "topic": "ToADS HF: A Layer Cake of Protocols That Nobody Ordered",
+          "has_video": true,
+          "presenter": "Ben Glick, KN6UBF"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2025/202506.html",
+          "topic": "The Legacy of Trans-Pacific Radio",
+          "has_video": true,
+          "presenter": "Richard Dillman (W6AWO)"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2025/202505.html",
+          "topic": "The software defined radio and why it belongs in your shack",
+          "has_video": true,
+          "presenter": "Carlos Felix, K9OL"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2025/202504.html",
+          "topic": "Stealth HF Antennas",
+          "has_video": true,
+          "presenter": "Mike McClary, N6MO"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2025/202503.html",
+          "topic": "Home Brew Night",
+          "has_video": true,
+          "presenter": "Many, not just one"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2025/202502.html",
+          "topic": "From Rookie to Innovator: Experimenting with (Slot) Antennas on a Budget",
+          "has_video": true,
+          "presenter": "Ben Eadie, VE6SFX"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2025/202501.html",
+          "topic": "Instant Tuning for a Manual Tuner",
+          "has_video": true,
+          "presenter": "Connie Stillinger, W6EFI"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "video_count": 8,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2024/202412.html",
+          "topic": "Four Feet and Five Watts from Six-Land, A Search for Peak Experience",
+          "has_video": true,
+          "presenter": "Wayne Burdick, N6KR"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2024/202411.html",
+          "topic": "Service, Emotional Support, and Therapy Dogs",
+          "has_video": true,
+          "presenter": "Katrina Barnett, MD"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2024/202410.html",
+          "topic": "Amateur Radio aboard the USS Hornet",
+          "has_video": true,
+          "presenter": "Geoff Abreu K6ERA, The USS Hornet Radio Club NB6GC"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2024/202409.html",
+          "topic": "Introduction to the Adventure Radio Protocol",
+          "has_video": true,
+          "presenter": "George Zafiropoulos, KJ6VU"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2024/202408.html",
+          "topic": "Nodes - Internet-mediated gateways",
+          "has_video": false,
+          "presenter": "Leigh Ann Weiland, K6WXO"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2024/202407.html",
+          "topic": "TX5S - DX Expedition to Clipperton Island",
+          "has_video": true,
+          "presenter": "Andreas Junge, N6NU"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2024/202406.html",
+          "topic": "What's so fantastic about Meshtastic",
+          "has_video": true,
+          "presenter": "Benjamin Faershtein, KO6CNT"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2024/202405.html",
+          "topic": "Emergency Communications in Cupertino and Santa Clara County ARES / RACES",
+          "has_video": false,
+          "presenter": "Darryl Presley, KI6LDM"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2024/202404.html",
+          "topic": "HOMEBREW NIGHT",
+          "has_video": true,
+          "presenter": "Many, not just one"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2024/202403.html",
+          "topic": "Rescued Thanks to Radio: Rescue Beacons and how Search and Rescue Forces Find Them",
+          "has_video": false,
+          "presenter": "Joshua Edwards, KO6ASM"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2024/202402.html",
+          "topic": "Bonaire to Connecticut",
+          "has_video": true,
+          "presenter": "Kristen McIntyre, K6WX"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2024/202401.html",
+          "topic": "6M DX-ing from Northern California",
+          "has_video": false,
+          "presenter": "Chuck Leader, NA6XX, and Russ Bentson, K6KLY"
+        }
+      ]
+    },
+    {
+      "year": 2023,
+      "video_count": 11,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2023/202312.html",
+          "topic": "Elecraft updates with Q&A",
+          "has_video": true,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2023/202311.html",
+          "topic": "Bay Area Mesh Network for Emergency Communication",
+          "has_video": true,
+          "presenter": "Rachel Kinoshita, KK6DAC"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2023/202310.html",
+          "topic": "Direction Finding with the Kraken SDR",
+          "has_video": true,
+          "presenter": "Bryan St Clair, K6CBR"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2023/202309.html",
+          "topic": "JEFF K1NSS CONFIDENTIAL",
+          "has_video": true,
+          "presenter": "JEFF K1NSS"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2023/202308.html",
+          "topic": "Building and Maintaining a Contest/DXing Station",
+          "has_video": true,
+          "presenter": "Craig Thompson, K9CT"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2023/202307.html",
+          "topic": "Antenna Potpouri",
+          "has_video": true,
+          "presenter": "Steve Stearns, K6OIK"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2023/202306.html",
+          "topic": "Locating Power Line Noise (and other RFI)",
+          "has_video": true,
+          "presenter": "Jeff Stupartis, W4DD"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2023/202305.html",
+          "topic": "Ham Radio and Gaming?",
+          "has_video": true,
+          "presenter": "Jeri Ellsworth, AI6TK, and Amy Herndon, AI6ZU"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2023/202304.html",
+          "topic": "HOMEBREW NIGHT",
+          "has_video": false,
+          "presenter": "Many, not just one"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2023/202303.html",
+          "topic": "So what is FlexRadio all about?",
+          "has_video": true,
+          "presenter": "Michael Walker, VA3MW"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2023/202302.html",
+          "topic": "All Bands From An HOA: The Broadband Butterfly Terminated Dipole",
+          "has_video": true,
+          "presenter": "Corey Ruth, KD3CR"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2023/202301.html",
+          "topic": "Falling from the Sky: Chasing WX Balloon Transmitters",
+          "has_video": true
+        }
+      ]
+    },
+    {
+      "year": 2022,
+      "video_count": 11,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2022/202212.html",
+          "topic": "Elecraft update with Q&A",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2022/202211.html",
+          "topic": "Remote Control of HF Rig",
+          "has_video": true,
+          "presenter": "Mikko Sannala AB6RF"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2022/202210.html",
+          "topic": "Go-Kit Building Design",
+          "has_video": true,
+          "presenter": "Vince d'Eon, AI7LK"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2022/202209.html",
+          "topic": "Bioenno batteries and specifications",
+          "has_video": true,
+          "presenter": "Kevin Zanjani"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2022/202208.html",
+          "topic": "Community Hazards and Emergency Planning",
+          "has_video": true,
+          "presenter": "OES Chief Ken Dueker, KB6BPM"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2022/202207.html",
+          "topic": "Software Antenna Modeling",
+          "has_video": true,
+          "presenter": "Fred Cirera, W6BSD"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2022/202206.html",
+          "topic": "Caldor Fire Animal Evacuations: Western El Dorado County",
+          "has_video": true,
+          "presenter": "Cindy Bertsch, KG6IMU"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2022/202205.html",
+          "topic": "Think Like A Backpacker",
+          "has_video": true,
+          "presenter": "George Zafiropoulos, KJ6VU"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2022/202204.html",
+          "topic": "Pico-Ballooning and Ham Radio",
+          "has_video": true,
+          "presenter": "Brian Basura, N6CVO"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2022/202203.html",
+          "topic": "Ham Radio: Serving Large public events",
+          "has_video": true,
+          "presenter": "Rob Orr, K9RST"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2022/202202.html",
+          "topic": "HF Propagation with a Twist",
+          "has_video": true,
+          "presenter": "Mikko Sannala, AB6RF"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2022/202201.html",
+          "topic": "Home Brew Night",
+          "has_video": true,
+          "presenter": "Many, not just one"
+        }
+      ]
+    },
+    {
+      "year": 2021,
+      "video_count": 10,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2021/202112.html",
+          "topic": "23 Years of Elecraft",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2021/202111.html",
+          "topic": "Sausage-Making at the ARRL",
+          "has_video": false,
+          "presenter": "Kristen, K6WX"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2021/202110.html",
+          "topic": "Alpha Hotel Six Charlie Yankee: Ham Radio documentary",
+          "has_video": true,
+          "presenter": "Michael T Workman"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2021/202109.html",
+          "topic": "Node-RED. What Is It?",
+          "has_video": true,
+          "presenter": "Andreas Junge, N6NU"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2021/202108.html",
+          "topic": "Space Weather and HF Propagation",
+          "has_video": true,
+          "presenter": "Carl Luetzelschwab, K9LA"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2021/202107.html",
+          "topic": "Spend time with Dave Minster, NA2AA",
+          "has_video": true,
+          "presenter": "Dave Minster, NA2AA"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2021/202106.html",
+          "topic": "Ham Radio Adventures",
+          "has_video": true,
+          "presenter": "Steve Galchutt, WGØAT"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2021/202105.html",
+          "topic": "Radio Waves in Planetary Research",
+          "has_video": true,
+          "presenter": "Rob French, AC6GO"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2021/202104.html",
+          "topic": "Bob Heil from Heil Sound",
+          "has_video": true,
+          "presenter": "Bob Heil, KN9EID"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2021/202103.html",
+          "topic": "Early Digital Communications: 176 Years of Telegraph Apparatus",
+          "has_video": true,
+          "presenter": "Rick Ferranti, W6NIR"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2021/202102.html",
+          "topic": "A portable magnetic loop antenna covering 80 through 20m ham bands",
+          "has_video": true,
+          "presenter": "Lucian Ploias, VA7LDT"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2021/202101.html",
+          "topic": "DB Cooper Skyjack. Cold Case Revisited",
+          "has_video": true,
+          "presenter": "Mark Meltzer, AF6IM"
+        }
+      ]
+    },
+    {
+      "year": 2020,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2020/202012.html",
+          "topic": "22 Years of Elecraft",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2020/202011.html",
+          "topic": "An Introduction to Amateur Radio Satellite Communications",
+          "has_video": false,
+          "presenter": "Fred Cunha, K6FVC"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2020/202010.html",
+          "topic": "SCV Section Manager Responsibilities",
+          "has_video": false,
+          "presenter": "James Armstrong, NV6W"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2020/202009.html",
+          "topic": "A week-long ham radio, camping, learning, and living event",
+          "has_video": false,
+          "presenter": "Rob, KC6TYD; Rachel, KKC6DAC; Frank, AF0XX; and Karen, KK6NGA"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2020/202008.html",
+          "topic": "Transceiver Performance for the HF - DX Operator",
+          "has_video": false,
+          "presenter": "Rob Sherwood, NC0B"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2020/202007.html",
+          "topic": "Monthly meeting",
+          "has_video": false
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2020/202006.html",
+          "topic": "Operating from Aruba and the contests you work from down there",
+          "has_video": false,
+          "presenter": "Ed Muns, WØYK"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2020/202005.html",
+          "topic": "Monthly meeting",
+          "has_video": false
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2020/202004.html",
+          "topic": "Monthly meeting",
+          "has_video": false
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2020/202003.html",
+          "topic": "Monthly meeting",
+          "has_video": false
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2020/202002.html",
+          "topic": "3D Printing For Ham Radio",
+          "has_video": false,
+          "presenter": "Joel Wilhite - KD6W"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2020/202001.html",
+          "topic": "Homebrew Night",
+          "has_video": false,
+          "presenter": "Many presenters"
+        }
+      ]
+    },
+    {
+      "year": 2019,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2019/201912.html",
+          "topic": "An Overview Of New Elecraft K4 Direct Sampling SDR HF Transceiver",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2019/201911.html",
+          "topic": "An Overview Of Station Interference",
+          "has_video": false,
+          "presenter": "Jim Brown, K9YC"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2019/201910.html",
+          "topic": "Knowledge, sufficiently forgotten, is indistinguishable from Magic",
+          "has_video": false,
+          "presenter": "Shrikumar, KA6Q"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2019/201909.html",
+          "topic": "Amateur Radio Communications During Disasters",
+          "has_video": false,
+          "presenter": "Alan Thompson, W6WN"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2019/201908.html",
+          "topic": "Using piezoelectric material as a radiating element for VLF communications",
+          "has_video": false,
+          "presenter": "Mark Kemp"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2019/201907.html",
+          "topic": "Hazards, Risks & Emergency Operations in the Palo Alto Area",
+          "has_video": false,
+          "presenter": "Ken Dueker - KB6BPM"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2019/201906.html",
+          "topic": "The Camp Fire - Phones, Fires and Failures",
+          "has_video": false,
+          "presenter": "Alan Thompson - W6WN"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2019/201905.html",
+          "topic": "The TBJ-1: A Tri-Band Base Antenna",
+          "has_video": false,
+          "presenter": "Ed Fong, WB6IQN"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2019/201904.html",
+          "topic": "Making Waves at UCSC: From Ham Radio to SlugSats",
+          "has_video": false,
+          "presenter": "Sarah Mitchell, NF2S; Natalie King, KO2V"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2019/201903.html",
+          "topic": "The 2009 K5D DXpedition to Desecheo Island",
+          "has_video": false,
+          "presenter": "Bob, K4UEE and Ed, W4ZSB"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2019/201902.html",
+          "topic": "The 2014 FT5ZM Amsterdam Island DXpedition",
+          "has_video": false,
+          "presenter": "Bob Allphin, Jr.; K4UEE"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2019/201901.html",
+          "topic": "HOMEBREW NIGHT",
+          "has_video": false,
+          "presenter": "Many"
+        }
+      ]
+    },
+    {
+      "year": 2018,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2018/201812.html",
+          "topic": "Elecraft Today & Tomorrow",
+          "has_video": false,
+          "presenter": "Eric Swartz (WA6HHQ)"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2018/201811.html",
+          "topic": "From Farady To Hertz: The Birth Of Wireless",
+          "has_video": false,
+          "presenter": "Kathy Balistreri"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2018/201810.html",
+          "topic": "The Kepler Mission, in Search of Exoplanets",
+          "has_video": false,
+          "presenter": "William Borucki"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2018/201809.html",
+          "topic": "The KH1/KH7Z DXpedition to Baker Island",
+          "has_video": false,
+          "presenter": "John Miller, K6MM"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2018/201808.html",
+          "topic": "Hams In Puerto Rico",
+          "has_video": false,
+          "presenter": "Joe Pistritto, N3CKF"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2018/201807.html",
+          "topic": "Surprise Topic",
+          "has_video": false,
+          "presenter": "Joel, KD6W"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2018/201806.html",
+          "topic": "Astrophotography",
+          "has_video": false,
+          "presenter": "Rogelio Bernal Andreo"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2018/201805.html",
+          "topic": "9K2HN, Abdali, Kuwait 2014 DXpedition",
+          "has_video": false,
+          "presenter": "Bob Vallio, W6RGG"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2018/201804.html",
+          "topic": "The Race To Crack The Nazi Code",
+          "has_video": false,
+          "presenter": "Ralph Simpson"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2018/201803.html",
+          "topic": "Rob Fenn, KC6TYD",
+          "has_video": false,
+          "presenter": "Parachute Mobile: Past - Present - Future"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2018/201802.html",
+          "topic": "Solar 101",
+          "has_video": false,
+          "presenter": "Rachel Kinoshita, KK6DAC"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2018/201801.html",
+          "topic": "Homebrew Night",
+          "has_video": false,
+          "presenter": "Many"
+        }
+      ]
+    },
+    {
+      "year": 2017,
+      "video_count": 1,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2017/201712.html",
+          "topic": "Elecraft Today & Tomorrow",
+          "has_video": false,
+          "presenter": "Wayne Burdick, N6KR"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2017/201711.html",
+          "topic": "Pacificon 2017: Facts & Figures",
+          "has_video": false,
+          "presenter": "Misa Siemons, Pacificon 2017 Chair"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2017/201710.html",
+          "topic": "Hazards, Risks & Emergency Operations in the Palo Alto Area",
+          "has_video": false,
+          "presenter": "Ken Dueker"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2017/201709.html",
+          "topic": "Alternative Emergency Power Methods",
+          "has_video": false,
+          "presenter": "Rachel Kinoshita, KK6DAC"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2017/201708.html",
+          "topic": "Summits On The Air",
+          "has_video": true,
+          "presenter": "Clayton Hall, NF1R"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2017/201707.html",
+          "topic": "National Parks On The Air",
+          "has_video": false,
+          "presenter": "Dave Crocker, W6VYC"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2017/201706.html",
+          "topic": "The Lighter Side Of Ham Radio: Why We Do...What We Do",
+          "has_video": false,
+          "presenter": "John Miller, K6MM"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2017/201705.html",
+          "topic": "A Tour Through The ARRL Headquarters",
+          "has_video": false,
+          "presenter": "Bob Vallio, W6RGG & Jim Tiemstra, K6JAT"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2017/201704.html",
+          "topic": "ARRL 100 year celebration, in year 2014",
+          "has_video": false,
+          "presenter": "Don Anastasia, AA6W"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2017/201703.html",
+          "topic": "The Original \"Ham's Wide World\" - Aired in 1959 on ABC TV",
+          "has_video": false
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2017/201702.html",
+          "topic": "\"QuakeFinder\" - Using Magnetometer Data To Predict Earthquakes",
+          "has_video": false,
+          "presenter": "Karl Kappler"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2017/201701.html",
+          "topic": "Homebrew Night",
+          "has_video": false,
+          "presenter": "Many"
+        }
+      ]
+    },
+    {
+      "year": 2016,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2016/201612.html",
+          "topic": "PAARA \"Dream to Reality Raffle XIII\" + Elecraft KX-3: Features & Developments",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2016/201611.html",
+          "topic": "Wave Gliders",
+          "has_video": false,
+          "presenter": "Kurt Kiesow III, KF6QNC"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2016/201610.html",
+          "topic": "A Journey Into The Field Of Robotics",
+          "has_video": false,
+          "presenter": "Michael Wimble, KM6WP"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2016/201609.html",
+          "topic": "TX3X DXpedition to Chesterfield Island",
+          "has_video": false,
+          "presenter": "Ross Forbes, K6GFJ"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2016/201608.html",
+          "topic": "HF Antennas & Ground Effects",
+          "has_video": false,
+          "presenter": "Stu Phillips, K6TU"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2016/201607.html",
+          "topic": "World without the",
+          "has_video": false,
+          "presenter": "Lodema Epperson, KI6UGV"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2016/201606.html",
+          "topic": "Introducing the PAARA Repeater - W6OTX",
+          "has_video": false,
+          "presenter": "Joel Wilhite, KD6W"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2016/201605.html",
+          "topic": "2014 Trip To 9K2HN (Kuwait)",
+          "has_video": false,
+          "presenter": "Bob Vallio, W6RGG"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2016/201604.html",
+          "topic": "K5P DXpedition To Palmyra Atoll",
+          "has_video": false,
+          "presenter": "John Miller, K6MM"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2016/201603.html",
+          "topic": "History, Use, & Description of NCDXF/IARU Beacon Program",
+          "has_video": false,
+          "presenter": "Kevin Rowett, K6TD"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2016/201602.html",
+          "topic": "Design and Construction a Magnetic Loop Antenna (MLA) for 3.5 to 24 MHz",
+          "has_video": false,
+          "presenter": "Vitaly Dubilet, AB6VD"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2016/201601.html",
+          "topic": "Home-Brew Night",
+          "has_video": false,
+          "presenter": "Many"
+        }
+      ]
+    },
+    {
+      "year": 2015,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2015/201512.html",
+          "topic": "\"PAARA \"Dream to Reality Raffle XII\" + ELECRAFT KX-3 Features & Developments",
+          "has_video": false,
+          "presenter": "ERIC SWARTZ, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2015/201511.html",
+          "topic": "APRS For All. It's Easier Than You Think",
+          "has_video": false,
+          "presenter": "Ed Lafargue, W6ELA"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2015/201510.html",
+          "topic": "Amateur Enforcement — Very Much Alive",
+          "has_video": false,
+          "presenter": "Riley Hollingsworth, K4ZDH"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2015/201509.html",
+          "topic": "The E30FB DXpedition And A Sneak Preview Of The Upcoming VP8STI/VP8SGI DXpeditions",
+          "has_video": false,
+          "presenter": "Paul Ewing, N6PSE"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2015/201508.html",
+          "topic": "FM Radio at 560 THz Enables Single-Molecule Detection and Spectroscopy, Paving the Way to the Nobel Prize",
+          "has_video": false,
+          "presenter": "Professor W. E. Moerner, WN6I, Nobel Laureate"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2015/201507.html",
+          "topic": "The Origins of Silicon Valley: Roots in Ham Radio",
+          "has_video": false,
+          "presenter": "Paul Wesling, KM6LH"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2015/201506.html",
+          "topic": "The K1N DXpedition To Navassa Island",
+          "has_video": false,
+          "presenter": "John Miller, K6MM"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2015/201505.html",
+          "topic": "An Experimental 630M WSPR Station",
+          "has_video": false,
+          "presenter": "Richard Webber, WR6J"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2015/201504.html",
+          "topic": "Fusion, DMR, and DStar Compared",
+          "has_video": false,
+          "presenter": "Joel Wilhite, KD6W"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2015/201503.html",
+          "topic": "The Computer History Museum",
+          "has_video": false,
+          "presenter": "Dr. Len Shustek, Chairman of the Board of Trustees"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2015/201502.html",
+          "topic": "C82DX DXpedition To Mozambique",
+          "has_video": false,
+          "presenter": "Rob Brownstein, K6RB"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2015/201501.html",
+          "topic": "Annual Home Brew Night !!",
+          "has_video": false,
+          "presenter": "Many"
+        }
+      ]
+    },
+    {
+      "year": 2014,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2014/201412.html",
+          "topic": "\"PAARA \"Dream to Reality Raffle XI\" + ELECRAFT K3 Features & Developments",
+          "has_video": false,
+          "presenter": "ERIC SWARTZ, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2014/201411.html",
+          "topic": "Building A Wide Coverage Repeater System",
+          "has_video": false,
+          "presenter": "Matthew Kaufman, KA6SQG"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2014/201410.html",
+          "topic": "Internet Outages: Not Just For Disasters",
+          "has_video": false,
+          "presenter": "Michael Fox, N6MEF"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2014/201409.html",
+          "topic": "The The Life of a Broadcast Engineer - What a Long, Strange Trip It's Been",
+          "has_video": false,
+          "presenter": "Art Lebermann, W6REQ"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2014/201408.html",
+          "topic": "CW For The SSB Operator",
+          "has_video": false,
+          "presenter": "Rick Eversole, N6RNO"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2014/201407.html",
+          "topic": "Show-And-Tell: The Latest & Greatest Ham Gear",
+          "has_video": false,
+          "presenter": "Don Anastasia, AA6W"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2014/201406.html",
+          "topic": "2013 C82DX DXpedition to Xai Xai, Mozambique, Africa",
+          "has_video": false,
+          "presenter": "Rob Brownstein, K6RB"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2014/201405.html",
+          "topic": "A Better Way of Planning for HF Antennas -- Do I Want a Vertical or Horizontal Antenna, and How High Should It Be?",
+          "has_video": false,
+          "presenter": "Jim Brown, K9YC"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2014/201404.html",
+          "topic": "DXpedition Video: 2009 DXpedition to Desecheo Island, K5D",
+          "has_video": false
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2014/201403.html",
+          "topic": "Ham Radio and Modern Micros",
+          "has_video": false,
+          "presenter": "Leigh Klotz WA5ZNU"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2014/201402.html",
+          "topic": "The Modernized Global Positioning System (GPS III)",
+          "has_video": false,
+          "presenter": "Arthur Lange, W6RXQ"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2014/201401.html",
+          "topic": "Home Brew Night",
+          "has_video": false,
+          "presenter": "Many"
+        }
+      ]
+    },
+    {
+      "year": 2013,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2013/201312.html",
+          "topic": "K9W Commemorative DXpedition To Wake Atoll\"",
+          "has_video": false,
+          "presenter": "John Miller, K6MM"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2013/201311.html",
+          "topic": "Operating At Or Near 10GHz - Moving To The Microwave Bands And Beyond",
+          "has_video": false,
+          "presenter": "Joel Wilhite, KD6W"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2013/201310.html",
+          "topic": "Meteor Scatter Using FSK441",
+          "has_video": false,
+          "presenter": "Russ Bentson, K6KLY"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2013/201309.html",
+          "topic": "PhoneSat; NASA's Smartphone Nanosatellite",
+          "has_video": false,
+          "presenter": "Ken Oyadomari, KK6EIQ"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2013/201308.html",
+          "topic": "Next Generation Antenna: The Bravo Series Vertical Antenna",
+          "has_video": false,
+          "presenter": "Tom Schiller, N6BT"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2013/201307.html",
+          "topic": "ARRL CENTENNIAL CELEBREATION",
+          "has_video": false,
+          "presenter": "Bob Vallio, W6RGG, ARRL Pacific Division Director"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2013/201306.html",
+          "topic": "Contesting",
+          "has_video": false,
+          "presenter": "Rick, N6XI"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2013/201305.html",
+          "topic": "Introduction to Radio Direction Finding - Basic Tools and Techniques",
+          "has_video": false,
+          "presenter": "Mark Laubach, K6FJC"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2013/201304.html",
+          "topic": "Youth DX Adventure",
+          "has_video": false,
+          "presenter": "Steven Olson, KI6MYE"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2013/201303.html",
+          "topic": "The 3D2C Conway Reef DXpedition",
+          "has_video": false,
+          "presenter": "Paul Ewing, N6PSE"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2013/201302.html",
+          "topic": "The PAVE PAWS Radar System at Beale AFB; Merced, CA",
+          "has_video": false,
+          "presenter": "Captain Stewart Smith"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2013/201301.html",
+          "topic": "Annual Home Brew Night",
+          "has_video": false,
+          "presenter": "Many"
+        }
+      ]
+    },
+    {
+      "year": 2012,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2012/201212.html",
+          "topic": "New products, firmware, sponsored K3 DXpeditions and other topics",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2012/201211.html",
+          "topic": "Stratospheric Observatory For Infrared Astronomy (SOFIA)",
+          "has_video": false,
+          "presenter": "Max Koontz"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2012/201210.html",
+          "topic": "Exploring the Lunar Environment with NASA's LADEE mission",
+          "has_video": false,
+          "presenter": "Brian Day"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2012/201209.html",
+          "topic": "Digital Amateur Television (DATV), A Primer and Use Cases",
+          "has_video": false,
+          "presenter": "Joel Wilhite, KD6W"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2012/201208.html",
+          "topic": "Palo Alto Mobile Emergency Operations Center",
+          "has_video": false,
+          "presenter": "Ken Dueker, KB6BPM"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2012/201207.html",
+          "topic": "OSCAR: The First Orbital Satellite Carrrying Amateur Radio",
+          "has_video": false,
+          "presenter": "Lance Ginner, K6GSJ"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2012/201206.html",
+          "topic": "How Not To Sound Like a LID on Field Day",
+          "has_video": false,
+          "presenter": "Dean Straw, N6BV"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2012/201205.html",
+          "topic": "California Near Space Project",
+          "has_video": false,
+          "presenter": "Don Ferguson, AI6RE and Ron Meadows, K6RPT"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2012/201204.html",
+          "topic": "Magnetic Loop Antennas: The Best Kept Secret In Amateur Radio",
+          "has_video": false,
+          "presenter": "Eric Norris, WD6DBM"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2012/201203.html",
+          "topic": "IARU/ITU Functions",
+          "has_video": false,
+          "presenter": "Rod Stafford, W6ROD"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2012/201202.html",
+          "topic": "Having Fun on 160M",
+          "has_video": false,
+          "presenter": "Jim Peterson, K6EI"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2012/201201.html",
+          "topic": "FARS / PAARA Winter Banquet : Radio On The High Seas",
+          "has_video": false,
+          "presenter": "Richard Dillman, W6AWO"
+        }
+      ]
+    },
+    {
+      "year": 2011,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2011/201112.html",
+          "topic": "Presentation By Elecraft",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2011/201111.html",
+          "topic": "TU VP8ORK UP",
+          "has_video": false,
+          "presenter": "Tom Berson, ND2T"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2011/201110.html",
+          "topic": "Radio Communications In The Forest Service",
+          "has_video": false,
+          "presenter": "Rick Ferranti, W6NIR"
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2011/201109.html",
+          "topic": "Software Defined Radio",
+          "has_video": false,
+          "presenter": "Stu Phillips, K6TU"
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2011/201108.html",
+          "topic": "Special DVD Presentation",
+          "has_video": false,
+          "presenter": "Kristen McIntyre, K6WX"
+        },
+        {
+          "month": "Jul",
+          "url": "/meetings/2011/201107.html",
+          "topic": "RF Mixer Design",
+          "has_video": false,
+          "presenter": "Richard Barber, KM6SB, Anritsu Corporation"
+        },
+        {
+          "month": "Jun",
+          "url": "/meetings/2011/201106.html",
+          "topic": "Pursuing and Handling QSOs",
+          "has_video": false,
+          "presenter": "Dean Straw, N6BV"
+        },
+        {
+          "month": "May",
+          "url": "/meetings/2011/201105.html",
+          "topic": "RF Interference And Ham Radio",
+          "has_video": false,
+          "presenter": "Jim Brown, K9YC"
+        },
+        {
+          "month": "Apr",
+          "url": "/meetings/2011/201104.html",
+          "topic": "PJ7E DXpedition: Putting One Two Three Four New DXCC Entities On The Air",
+          "has_video": false,
+          "presenter": "John Miller, K6MM"
+        },
+        {
+          "month": "Mar",
+          "url": "/meetings/2011/201103.html",
+          "topic": "The Ionosphere: Space Weather Monitoring",
+          "has_video": false,
+          "presenter": "Ray Mitchell, KI6FYU"
+        },
+        {
+          "month": "Feb",
+          "url": "/meetings/2011/201102.html",
+          "topic": "Unknown Antenna Disorder (UAD): Symptoms & Cures",
+          "has_video": false,
+          "presenter": "Tom Schiller, N6BT"
+        },
+        {
+          "month": "Jan",
+          "url": "/meetings/2011/201101.html",
+          "topic": "Diving Adventure To Truk Lagoon",
+          "has_video": false,
+          "presenter": "Darryl Presley, KI6LDM"
+        }
+      ]
+    },
+    {
+      "year": 2010,
+      "video_count": 0,
+      "meetings": [
+        {
+          "month": "Dec",
+          "url": "/meetings/2010/201012.html",
+          "topic": "Presentation By Elecraft",
+          "has_video": false,
+          "presenter": "Eric Swartz, WA6HHQ"
+        },
+        {
+          "month": "Nov",
+          "url": "/meetings/2010/201011.html",
+          "topic": "San Bruno PG&E Pipeline Disaster - Amateur Radio Response",
+          "has_video": false,
+          "presenter": "Rob Goodson, N2RAG"
+        },
+        {
+          "month": "Oct",
+          "url": "/meetings/2010/201010.html",
+          "topic": "VP8THU DXpedition to the South Sandwich Islands of Southern Thule, in the Antarctic",
+          "has_video": false
+        },
+        {
+          "month": "Sep",
+          "url": "/meetings/2010/201009.html",
+          "topic": "Monthly meeting",
+          "has_video": false
+        },
+        {
+          "month": "Aug",
+          "url": "/meetings/2010/201008.html",
+          "topic": "Santa Clara Mutual Aid Communicator (MAC) Program",
+          "has_video": false,
+          "presenter": "Mark Laubach, K6FJC; Deputy Chief Radio Officer; SCCOES"
+        }
+      ]
+    }
+  ]
+}

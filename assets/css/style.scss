@@ -17,6 +17,76 @@
   flex-shrink: 0;
 }
 
+.sidebar-group {
+  display: block;
+}
+
+.sidebar-group-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: #2268b2;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-toggle:hover {
+  color: #174a7e;
+  background-color: rgba(40, 121, 208, 0.1);
+}
+
+.sidebar-toggle:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+}
+
+.sidebar-toggle-chevron {
+  display: block;
+  transition: transform 0.18s ease;
+}
+
+.sidebar-toggle[aria-expanded="true"] .sidebar-toggle-chevron {
+  transform: rotate(90deg);
+}
+
+.sidebar-sublinks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 3px 0 6px 6px;
+  padding-left: 10px;
+  border-left: 2px solid #d0d7de;
+}
+
+.sidebar-sublinks[hidden] {
+  display: none;
+}
+
+a.sidebar-sublink {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+a.sidebar-sublink.current {
+  font-size: 17px;
+  font-weight: bolder;
+  color: black;
+  text-decoration-color: black;
+}
+
 .mobile-navigation-bar,
 .mobile-drawer:not([open]) {
   display: none;
@@ -120,6 +190,50 @@
   .mobile-drawer a.current {
     color: #174a7e;
     font-weight: bold;
+    background: rgba(40, 121, 208, 0.12);
+    box-shadow: inset 3px 0 #2879d0;
+  }
+  .mobile-drawer .sidebar-group-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .mobile-drawer .sidebar-group-row > a.sidebar {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .mobile-drawer .sidebar-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    color: #2268b2;
+    border-radius: 4px;
+  }
+  .mobile-drawer .sidebar-toggle:hover {
+    background: rgba(40, 121, 208, 0.08);
+  }
+  .mobile-drawer .sidebar-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+  .mobile-drawer .sidebar-toggle-chevron {
+    width: 18px;
+    height: 18px;
+  }
+  .mobile-drawer .sidebar-sublinks {
+    margin: 2px 0 6px 14px;
+    padding-left: 8px;
+    border-left: 2px solid #d0d7de;
+  }
+  .mobile-drawer a.sidebar-sublink {
+    font-size: 15px;
+    min-height: 44px;
+  }
+  .mobile-drawer a.sidebar-sublink.current {
+    font-size: 15px;
+    font-weight: bold;
+    color: #174a7e;
     background: rgba(40, 121, 208, 0.12);
     box-shadow: inset 3px 0 #2879d0;
   }
@@ -763,11 +877,16 @@ details.newsletter-decade[open] .newsletter-decade-chevron {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sidebar-toggle,
+  .sidebar-toggle-chevron,
   .newsletter-decade-chevron,
   #main-content table.newsletter-archive a.newsletter-issue,
   #main-content a.newsletter-spotlight-primary,
   #main-content a.newsletter-spotlight-secondary,
-  .newsletter-toggle-all {
+  .newsletter-toggle-all,
+  .meetings-year-chevron,
+  #main-content a.meetings-callout-link,
+  .meetings-toggle-all {
     transition: none;
   }
 }
@@ -910,5 +1029,334 @@ details.newsletter-decade[open] .newsletter-decade-chevron {
     color: #ffffff;
     background-color: #2268b2;
     border-color: #2268b2;
+  }
+}
+
+/* Meetings info callout and past meetings archive (collapsible years, scannable rows).
+   Dark mode overrides live in dark.css. */
+.meetings-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  margin: 16px 0 20px;
+  background-color: #f4f8fc;
+  border: 1px solid #c9ddf1;
+  border-left: 4px solid #2268b2;
+  border-radius: 6px;
+}
+
+.meetings-callout-info {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.meetings-callout-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1f2937;
+}
+
+.meetings-callout-meta {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #4b5563;
+}
+
+#main-content a.meetings-callout-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #174a7e;
+  background-color: #ffffff;
+  border: 1px solid #b6cde6;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#main-content a.meetings-callout-link:hover {
+  color: #174a7e;
+  background-color: #e4effa;
+  border-color: #2268b2;
+  text-decoration: none;
+}
+
+#main-content a.meetings-callout-link:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+}
+
+.meetings-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+#main-content a.meetings-youtube-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2268b2;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#main-content a.meetings-youtube-link:hover {
+  color: #174a7e;
+}
+
+#main-content a.meetings-youtube-link:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+}
+
+.meetings-toggle-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #174a7e;
+  background-color: #ffffff;
+  border: 1px solid #c5d4e4;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.meetings-toggle-all[hidden] {
+  display: none;
+}
+
+.meetings-toggle-all:hover {
+  color: #174a7e;
+  background-color: #eef4fb;
+  border-color: #2268b2;
+}
+
+.meetings-toggle-all:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+}
+
+.meetings-years-list {
+  margin: 0 0 28px;
+}
+
+details.meetings-year {
+  margin: 0 0 12px;
+  background-color: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  scroll-margin-top: 12px;
+}
+
+summary.meetings-year-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 10px 14px;
+  color: #1f2937;
+  background-color: #f3f6fa;
+  border-radius: 5px;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary.meetings-year-summary::-webkit-details-marker {
+  display: none;
+}
+
+summary.meetings-year-summary:hover {
+  background-color: #e8f0f8;
+}
+
+summary.meetings-year-summary:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: -2px;
+}
+
+details.meetings-year[open] > summary.meetings-year-summary {
+  border-bottom: 1px solid #d0d7de;
+  border-radius: 5px 5px 0 0;
+}
+
+.meetings-year-heading {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #174a7e;
+}
+
+.meetings-year-meta {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 400;
+  color: #4b5563;
+}
+
+.meetings-year-chevron {
+  flex-shrink: 0;
+  color: #475569;
+  transition: transform 0.18s ease;
+}
+
+details.meetings-year[open] .meetings-year-chevron {
+  transform: rotate(180deg);
+}
+
+.meetings-year-body {
+  border-radius: 0 0 5px 5px;
+}
+
+#main-content ul.meetings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#main-content ul.meetings-list > li.meetings-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  background-color: #ffffff;
+  background-image: none;
+  border-bottom: 1px solid #e5eaef;
+  list-style: none;
+}
+
+#main-content ul.meetings-list > li.meetings-item:nth-child(even) {
+  background-color: #f8fafc;
+}
+
+#main-content ul.meetings-list > li.meetings-item:hover {
+  background-color: #edf4fc;
+}
+
+#main-content ul.meetings-list > li.meetings-item:last-child {
+  border-bottom: 0;
+  border-radius: 0 0 5px 5px;
+}
+
+.meetings-month {
+  flex: 0 0 3.2em;
+  padding-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: #475569;
+}
+
+.meetings-item-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#main-content a.meetings-topic {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #2268b2;
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+
+#main-content a.meetings-topic:hover {
+  color: #174a7e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#main-content a.meetings-topic:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.meetings-presenter {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #4b5563;
+  overflow-wrap: break-word;
+}
+
+.meetings-video-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #174a7e;
+  background-color: #e6f0fb;
+  border: 1px solid #c2daf3;
+  border-radius: 999px;
+}
+
+@media only screen and (max-width: 767px) {
+  .meetings-callout {
+    padding: 14px;
+  }
+
+  #main-content a.meetings-callout-link {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  #main-content a.meetings-youtube-link,
+  .meetings-toggle-all {
+    min-height: 44px;
+  }
+
+  #main-content ul.meetings-list > li.meetings-item {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 12px;
+  }
+
+  .meetings-month {
+    flex: 0 0 3em;
+  }
+
+  #main-content a.meetings-topic {
+    display: block;
+    padding: 2px 0;
   }
 }
