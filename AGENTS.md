@@ -60,8 +60,9 @@ generated output. `README.md` has the exact commands.
 
 - `meetings.md` and `fieldday.md` are symlinks to the current meeting and Field Day
   pages.
-- The past-meetings index (`_includes/meetings-template.md`) is generated from the
-  meeting pages. Regenerate it after changing any meeting page.
+- The past-meetings index data (`_data/meetings.json`) is generated from the
+  meeting pages by `./script/parse-past-meetings.py`. Regenerate it after changing
+  any meeting page.
 - The homepage meeting box and raffle (`_includes/meeting-short.md`,
   `_includes/raffle.md`) must match the current meeting page and its raffle include.
 - Photo gallery data (`_data/galleries.json`, `assets/data/photos-manifest.json`) and

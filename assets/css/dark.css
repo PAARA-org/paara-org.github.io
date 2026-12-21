@@ -28,10 +28,13 @@
   .mobile-navigation-bar,
   .mobile-drawer,
   .theme-toggle,
+  .sidebar-toggle,
   .newsletter-toolbar,
   .newsletter-spotlight-actions,
   .newsletter-decade-chevron,
   .newsletter-missing-mobile,
+  .meetings-toolbar,
+  .meetings-year-chevron,
   .sr-only {
     display: none;
   }
@@ -106,6 +109,25 @@ html[data-theme="dark"] .theme-toggle:hover {
     box-shadow: inset 3px 0 #6cb0f0;
   }
 
+  html[data-theme="dark"] .mobile-drawer .sidebar-toggle {
+    color: #6cb0f0;
+  }
+
+  html[data-theme="dark"] .mobile-drawer .sidebar-toggle:hover {
+    color: #8cc4f7;
+    background: rgba(108, 176, 240, 0.12);
+  }
+
+  html[data-theme="dark"] .mobile-drawer .sidebar-sublinks {
+    border-left-color: #2d333b;
+  }
+
+  html[data-theme="dark"] .mobile-drawer a.sidebar-sublink.current {
+    color: #fff;
+    background: rgba(108, 176, 240, 0.2);
+    box-shadow: inset 3px 0 #6cb0f0;
+  }
+
   html[data-theme="dark"] .mobile-theme-controls .theme-toggle {
     color: #ffd45e;
     background: rgba(230, 233, 238, 0.12);
@@ -142,9 +164,27 @@ html[data-theme="dark"] aside#sidebar {
 }
 
 /* The base theme forces the current nav item to black; restore it for dark. */
-html[data-theme="dark"] .sidebar.current {
+html[data-theme="dark"] .sidebar.current,
+html[data-theme="dark"] a.sidebar-sublink.current {
   color: #fff;
   text-decoration-color: #fff;
+}
+
+html[data-theme="dark"] .sidebar-toggle {
+  color: #6cb0f0;
+}
+
+html[data-theme="dark"] .sidebar-toggle:hover {
+  color: #8cc4f7;
+  background-color: rgba(108, 176, 240, 0.14);
+}
+
+html[data-theme="dark"] .sidebar-toggle:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] .sidebar-sublinks {
+  border-left-color: #2d333b;
 }
 
 html[data-theme="dark"] code,
@@ -496,4 +536,128 @@ html[data-theme="dark"] .newsletter-missing-desktop {
     background-color: #6cb0f0;
     border-color: #6cb0f0;
   }
+}
+
+/* MEETINGS ARCHIVE (style.scss) */
+
+html[data-theme="dark"] .meetings-callout {
+  background-color: #19222d;
+  border-color: #2c3e52;
+  border-left-color: #6cb0f0;
+}
+
+html[data-theme="dark"] .meetings-callout-title {
+  color: #e6e9ee;
+}
+
+html[data-theme="dark"] .meetings-callout-meta {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] #main-content a.meetings-callout-link {
+  color: #8cc4f7;
+  background-color: #1c2736;
+  border-color: #364b63;
+}
+
+html[data-theme="dark"] #main-content a.meetings-callout-link:hover {
+  color: #c9e2fb;
+  background-color: #233142;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.meetings-callout-link:focus-visible,
+html[data-theme="dark"] #main-content a.meetings-youtube-link:focus-visible,
+html[data-theme="dark"] .meetings-toggle-all:focus-visible,
+html[data-theme="dark"] #main-content a.meetings-topic:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content a.meetings-youtube-link {
+  color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.meetings-youtube-link:hover {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .meetings-toggle-all {
+  color: #8cc4f7;
+  background-color: #1c2128;
+  border-color: #2d3744;
+}
+
+html[data-theme="dark"] .meetings-toggle-all:hover {
+  color: #c9e2fb;
+  background-color: #232d3b;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] details.meetings-year {
+  background-color: #14171c;
+  border-color: #2d333b;
+}
+
+html[data-theme="dark"] summary.meetings-year-summary {
+  color: #e6e9ee;
+  background-color: #1c2430;
+}
+
+html[data-theme="dark"] summary.meetings-year-summary:hover {
+  background-color: #222c3b;
+}
+
+html[data-theme="dark"] summary.meetings-year-summary:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] details.meetings-year[open] > summary.meetings-year-summary {
+  border-bottom-color: #2d333b;
+}
+
+html[data-theme="dark"] .meetings-year-heading {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .meetings-year-meta {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] .meetings-year-chevron {
+  color: #9aa4b2;
+}
+
+html[data-theme="dark"] #main-content ul.meetings-list > li.meetings-item {
+  background-color: #14171c;
+  border-bottom-color: #262c36;
+}
+
+html[data-theme="dark"] #main-content ul.meetings-list > li.meetings-item:nth-child(even) {
+  background-color: #1a1f26;
+}
+
+html[data-theme="dark"] #main-content ul.meetings-list > li.meetings-item:hover {
+  background-color: #202733;
+}
+
+html[data-theme="dark"] .meetings-month {
+  color: #9aa4b2;
+}
+
+html[data-theme="dark"] #main-content a.meetings-topic {
+  color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.meetings-topic:hover {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .meetings-presenter {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] .meetings-video-badge {
+  color: #8cc4f7;
+  background-color: #1c2736;
+  border-color: #2c3f56;
 }

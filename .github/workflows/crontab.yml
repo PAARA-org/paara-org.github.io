@@ -42,7 +42,7 @@ jobs:
             2. Edit the video
             3. Upload the video to the YT channel
             4. Link the video in the meeting page (see past meetings as examples)
-            5. Run the script to regenerate the index (`./script/parse-past-meetings.sh > _includes/meetings-template.md`)
+            5. Run the script to regenerate the index (`./script/parse-past-meetings.py`)
 
             Resolve the issue when both the rollover is done, and the YT video is uploaded and linked.
 

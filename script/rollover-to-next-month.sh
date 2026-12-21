@@ -11,8 +11,7 @@ MEETINGS="meetings.md"
 TEMPLATE="meetings/template.md"
 SHORT_INCLUDE="_includes/meeting-short.md"
 RAFFLE_MAIN="_includes/raffle.md"
-TEMPLATE_INCLUDE="_includes/meetings-template.md"
-PARSE_PAST_MEETINGS="./script/parse-past-meetings.sh"
+PARSE_PAST_MEETINGS="./script/parse-past-meetings.py"
 
 # cal computes the meeting date. Without it the script would still run and
 # write the new meeting page with blank dates, so stop before changing anything.
@@ -94,10 +93,6 @@ else
 
 {% include ${NEXT_RAFFLE_INCLUDE} %}
 
----
-**Table of Contents**
-* Table of Contents
-{:toc}
 ---
 
 {% include meetings-template.md %}
@@ -184,7 +179,7 @@ fi
 echo "[ Step 8: Updating past meeting history ]"
 echo -n "  Running $PARSE_PAST_MEETINGS ..."
 
-if $PARSE_PAST_MEETINGS > $TEMPLATE_INCLUDE
+if $PARSE_PAST_MEETINGS
 then
 	echo "DONE"
 else

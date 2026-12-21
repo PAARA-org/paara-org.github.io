@@ -12,6 +12,9 @@
   link: /fieldday.html
 - name: Meetings
   link: /meetings.html
+  children:
+    - name: Info
+      link: /meeting-info.html
 - name: Membership
   link: /membership.html
 - name: Badges
