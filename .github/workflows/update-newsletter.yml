@@ -53,8 +53,8 @@ jobs:
           cat "$result_file"
 
           changed_json="$(jq -r '.changed' "$result_file")"
-          if [ "$changed_json" != "true" ] || git diff --quiet newsletter.md; then
-            echo "No changes to newsletter.md."
+          if [ "$changed_json" != "true" ] || [ -z "$(git status --porcelain -- _data/newsletters.json)" ]; then
+            echo "No changes to _data/newsletters.json."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -74,7 +74,7 @@ jobs:
 
           body_file="$(mktemp)"
           {
-            echo 'Updates `newsletter.md` to match the issues currently published in [PAARA-org/PAARAgraphs](https://github.com/PAARA-org/PAARAgraphs).'
+            echo 'Updates `_data/newsletters.json` to match the issues currently published in [PAARA-org/PAARAgraphs](https://github.com/PAARA-org/PAARAgraphs).'
             if [ "$added_count" -gt 0 ]; then
               echo
               echo "### Added"
@@ -127,7 +127,7 @@ jobs:
           git config user.email "$bot_email"
 
           git checkout -B auto/update-newsletter
-          git add newsletter.md
+          git add _data/newsletters.json
           git commit -m "$PR_TITLE"
           git push --force origin auto/update-newsletter
 

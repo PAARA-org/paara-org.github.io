@@ -35,7 +35,7 @@ func jsonResponse(status int, body string) *http.Response {
 }
 
 // ============================================================================
-// Path Parsing & Diffing Tests
+// Path Parsing, Existing JSON Parsing & Diffing Tests
 // ============================================================================
 
 func TestParseIssuePath(t *testing.T) {
@@ -73,11 +73,75 @@ func TestParseIssuePath(t *testing.T) {
 	}
 }
 
+func TestParseExistingJSON(t *testing.T) {
+	t.Run("parses valid JSON and deduplicates", func(t *testing.T) {
+		raw := []byte(`{
+			"repo": "PAARA-org/PAARAgraphs",
+			"branch": "main",
+			"years": [
+				{"year": 2026, "months": [2, 1, 2]},
+				{"year": 2025, "months": [12]}
+			]
+		}`)
+		got, err := parseExistingJSON(raw)
+		if err != nil {
+			t.Fatalf("parseExistingJSON failed: %v", err)
+		}
+		want := map[Issue]bool{
+			{2026, 1}:  true,
+			{2026, 2}:  true,
+			{2025, 12}: true,
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v; want %v", got, want)
+		}
+	})
+
+	t.Run("empty years array is valid", func(t *testing.T) {
+		raw := []byte(`{"repo": "PAARA-org/PAARAgraphs", "branch": "main", "years": []}`)
+		got, err := parseExistingJSON(raw)
+		if err != nil {
+			t.Fatalf("parseExistingJSON failed: %v", err)
+		}
+		if len(got) != 0 {
+			t.Errorf("expected empty issues map, got %v", got)
+		}
+	})
+
+	t.Run("empty file returns error", func(t *testing.T) {
+		if _, err := parseExistingJSON([]byte("   \n")); err == nil {
+			t.Error("expected error for empty JSON file")
+		}
+	})
+
+	t.Run("malformed JSON returns error", func(t *testing.T) {
+		if _, err := parseExistingJSON([]byte(`{"years": [`)); err == nil {
+			t.Error("expected error for malformed JSON")
+		}
+	})
+
+	t.Run("invalid year returns error", func(t *testing.T) {
+		if _, err := parseExistingJSON([]byte(`{"years": [{"year": 0, "months": [1]}]}`)); err == nil {
+			t.Error("expected error for year 0")
+		}
+	})
+
+	t.Run("invalid month returns error", func(t *testing.T) {
+		if _, err := parseExistingJSON([]byte(`{"years": [{"year": 2026, "months": [0]}]}`)); err == nil {
+			t.Error("expected error for month 0")
+		}
+		if _, err := parseExistingJSON([]byte(`{"years": [{"year": 2026, "months": [13]}]}`)); err == nil {
+			t.Error("expected error for month 13")
+		}
+	})
+}
+
 func TestDiffIssues(t *testing.T) {
 	existing := map[Issue]bool{
 		{2025, 12}: true,
 		{2026, 1}:  true,
 		{2026, 2}:  true,
+		{2026, 3}:  false,
 	}
 	fetched := map[Issue]bool{
 		{2025, 12}: true,
@@ -85,6 +149,7 @@ func TestDiffIssues(t *testing.T) {
 		{2026, 6}:  true,
 		{2026, 5}:  true,
 		{2025, 11}: true,
+		{2026, 4}:  false,
 	}
 
 	added, removed := diffIssues(existing, fetched)
@@ -356,78 +421,135 @@ func TestFetchIssuesContentsFallbackError(t *testing.T) {
 }
 
 // ============================================================================
-// Table Formatting & Real newsletter.md Byte-for-Byte Tests
+// JSON Formatting & Real _data/newsletters.json Byte-for-Byte Tests
 // ============================================================================
 
-func TestRenderArchiveTableBlankVsDashRule(t *testing.T) {
-	issues := map[Issue]bool{
-		{2026, 1}:  true,
-		{2026, 4}:  true, // Feb & Mar are before max (2026, 4) -> "-", May..Dec are after -> blank
-		{2025, 1}:  true,
-		{2025, 12}: true,
-	}
+func TestRenderNewsletterJSON(t *testing.T) {
+	t.Run("exact deterministic single-line-months formatting", func(t *testing.T) {
+		issues := map[Issue]bool{
+			{2025, 12}: true,
+			{2026, 6}:  true,
+			{2026, 1}:  true,
+			{2026, 3}:  true,
+			{2025, 1}:  true,
+			{1971, 4}:  true,
+			{2026, 2}:  false,
+		}
 
-	lines, err := renderArchiveTable(issues, "PAARA-org/PAARAgraphs", "main")
-	if err != nil {
-		t.Fatalf("renderArchiveTable failed: %v", err)
-	}
-	if len(lines) != 4 {
-		t.Fatalf("expected 4 lines (header, sep, 2026, 2025), got %d", len(lines))
-	}
+		got, err := renderNewsletterJSON(issues, "PAARA-org/PAARAgraphs", "main")
+		if err != nil {
+			t.Fatalf("renderNewsletterJSON failed: %v", err)
+		}
 
-	wantHeader := " |      | JAN | FEB | MAR | APR | MAY | JUN | JUL | AUG | SEP | OCT | NOV | DEC |"
-	wantSep := " |------|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|"
-	if lines[0] != wantHeader {
-		t.Errorf("header = %q; want %q", lines[0], wantHeader)
-	}
-	if lines[1] != wantSep {
-		t.Errorf("sep = %q; want %q", lines[1], wantSep)
-	}
+		want := `{
+  "repo": "PAARA-org/PAARAgraphs",
+  "branch": "main",
+  "years": [
+    {
+      "year": 2026,
+      "months": [1, 3, 6]
+    },
+    {
+      "year": 2025,
+      "months": [1, 12]
+    },
+    {
+      "year": 1971,
+      "months": [4]
+    }
+  ]
+}
+`
+		if got != want {
+			t.Errorf("renderNewsletterJSON mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+		}
 
-	want2026 := ` | 2026 | [<img src="/images/newsletter/jan.png" width="25" height="25" alt="JAN">](https://docs.google.com/viewer?url=https://github.com/PAARA-org/PAARAgraphs/blob/main/2026/graph0126.pdf?raw=true){:target="_blank"} | - | - | [<img src="/images/newsletter/apr.png" width="25" height="25" alt="APR">](https://docs.google.com/viewer?url=https://github.com/PAARA-org/PAARAgraphs/blob/main/2026/graph0426.pdf?raw=true){:target="_blank"} | | | | | | | | |`
-	if lines[2] != want2026 {
-		t.Errorf("2026 row mismatch:\ngot:  %q\nwant: %q", lines[2], want2026)
-	}
+		// Must be deterministic across repeated calls.
+		for i := 0; i < 10; i++ {
+			again, err := renderNewsletterJSON(issues, "PAARA-org/PAARAgraphs", "main")
+			if err != nil {
+				t.Fatalf("repeat render failed: %v", err)
+			}
+			if again != got {
+				t.Fatalf("non-deterministic output on iteration %d", i)
+			}
+		}
 
-	// 2025 has Jan and Dec, with Feb..Nov as " - |".
-	if !strings.HasPrefix(lines[3], " | 2025 | [<img src=\"/images/newsletter/jan.png\"") {
-		t.Errorf("2025 row start unexpected: %q", lines[3])
-	}
-	if strings.Count(lines[3], " - |") != 10 {
-		t.Errorf("expected 10 missing dash cells in 2025 row, got %d in %q", strings.Count(lines[3], " - |"), lines[3])
-	}
-	if strings.Contains(lines[3], "| |") {
-		t.Errorf("2025 row should not have blank future cells: %q", lines[3])
-	}
+		// Must parse cleanly back into NewsletterData.
+		var decoded NewsletterData
+		if err := json.Unmarshal([]byte(got), &decoded); err != nil {
+			t.Fatalf("rendered JSON failed to unmarshal: %v", err)
+		}
+		if decoded.Repo != "PAARA-org/PAARAgraphs" || decoded.Branch != "main" || len(decoded.Years) != 3 {
+			t.Errorf("unexpected decoded struct: %+v", decoded)
+		}
+	})
+
+	t.Run("errors on zero or invalid issues", func(t *testing.T) {
+		if _, err := renderNewsletterJSON(map[Issue]bool{}, defaultRepo, defaultBranch); err == nil {
+			t.Error("expected error for empty issues map")
+		}
+		if _, err := renderNewsletterJSON(map[Issue]bool{{2026, 1}: false}, defaultRepo, defaultBranch); err == nil {
+			t.Error("expected error when all map values are false")
+		}
+		if _, err := renderNewsletterJSON(map[Issue]bool{{0, 1}: true}, defaultRepo, defaultBranch); err == nil {
+			t.Error("expected error for invalid year 0")
+		}
+		if _, err := renderNewsletterJSON(map[Issue]bool{{2026, 13}: true}, defaultRepo, defaultBranch); err == nil {
+			t.Error("expected error for invalid month 13")
+		}
+	})
 }
 
-func TestRenderArchiveTableMatchesRealNewsletterMDByteForByte(t *testing.T) {
-	realPath := filepath.Join("..", "..", "newsletter.md")
+func TestRenderNewsletterJSONMatchesRealDataFileByteForByte(t *testing.T) {
+	realPath := filepath.Join("..", "..", "_data", "newsletters.json")
 	raw, err := os.ReadFile(realPath)
 	if err != nil {
 		t.Fatalf("failed to read %s: %v", realPath, err)
 	}
 	original := string(raw)
 
-	// Extract the current issues from the real newsletter.md archive table.
-	lines := strings.Split(strings.TrimSuffix(original, "\n"), "\n")
-	existingIssues := parseExistingTableIssues(lines)
-	if len(existingIssues) < 600 {
-		t.Fatalf("expected >600 historical issues in newsletter.md, parsed %d", len(existingIssues))
+	var data NewsletterData
+	if err := json.Unmarshal(raw, &data); err != nil {
+		t.Fatalf("failed to unmarshal %s: %v", realPath, err)
+	}
+	if data.Repo != defaultRepo || data.Branch != defaultBranch {
+		t.Errorf("repo/branch = (%q, %q); want (%q, %q)", data.Repo, data.Branch, defaultRepo, defaultBranch)
+	}
+	if len(data.Years) == 0 {
+		t.Fatalf("expected non-empty years in %s", realPath)
+	}
+	for i := 1; i < len(data.Years); i++ {
+		if data.Years[i].Year >= data.Years[i-1].Year {
+			t.Errorf("years not strictly descending at index %d: %d followed by %d", i, data.Years[i-1].Year, data.Years[i].Year)
+		}
+	}
+	for _, y := range data.Years {
+		if len(y.Months) == 0 {
+			t.Errorf("year %d has empty months", y.Year)
+		}
+		for j := 1; j < len(y.Months); j++ {
+			if y.Months[j] <= y.Months[j-1] {
+				t.Errorf("months not strictly ascending for year %d: %v", y.Year, y.Months)
+			}
+		}
 	}
 
-	// Re-rendering with the exact same set of issues must reproduce newsletter.md byte-for-byte
-	// (covering all historical rows 1971-2025 plus 2026, intro, and Staff section).
-	updated, parsedFromSection, err := updateNewsletterContent(original, existingIssues, defaultRepo, defaultBranch)
+	existingIssues, err := parseExistingJSON(raw)
 	if err != nil {
-		t.Fatalf("updateNewsletterContent failed: %v", err)
+		t.Fatalf("parseExistingJSON failed: %v", err)
 	}
-	if !reflect.DeepEqual(parsedFromSection, existingIssues) {
-		t.Errorf("section issue parse mismatch: got %d issues, want %d", len(parsedFromSection), len(existingIssues))
+	if len(existingIssues) < 600 {
+		t.Fatalf("expected >600 historical issues in %s, parsed %d", realPath, len(existingIssues))
 	}
-	if updated != original {
+
+	rendered, err := renderNewsletterJSON(existingIssues, data.Repo, data.Branch)
+	if err != nil {
+		t.Fatalf("renderNewsletterJSON failed: %v", err)
+	}
+	if rendered != original {
 		origLines := strings.Split(original, "\n")
-		updLines := strings.Split(updated, "\n")
+		updLines := strings.Split(rendered, "\n")
 		for i := 0; i < len(origLines) && i < len(updLines); i++ {
 			if origLines[i] != updLines[i] {
 				t.Fatalf("first diff at line %d:\ngot:  %q\nwant: %q", i+1, updLines[i], origLines[i])
@@ -438,54 +560,20 @@ func TestRenderArchiveTableMatchesRealNewsletterMDByteForByte(t *testing.T) {
 }
 
 // ============================================================================
-// In-Place Update, Dry-Run, Idempotency & JSON Output Tests
+// End-to-End Update, Dry-Run, Idempotency & JSON Output Tests
 // ============================================================================
 
-const sampleNewsletterMD = `# PAARAgraphs Newsletter
-
-Custom intro paragraph that must stay untouched.
-
-## Archive
-
- |      | JAN | FEB | MAR | APR | MAY | JUN | JUL | AUG | SEP | OCT | NOV | DEC |
- |------|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|
- | 2026 | [<img src="/images/newsletter/jan.png" width="25" height="25" alt="JAN">](https://docs.google.com/viewer?url=https://github.com/PAARA-org/PAARAgraphs/blob/main/2026/graph0126.pdf?raw=true){:target="_blank"} | [<img src="/images/newsletter/feb.png" width="25" height="25" alt="FEB">](https://docs.google.com/viewer?url=https://github.com/PAARA-org/PAARAgraphs/blob/main/2026/graph0226.pdf?raw=true){:target="_blank"} | | | | | | | | | | |
-
-## Staff
-
-| Position | Name | Call Sign | Email |
-| --- | --- | --- | --- |
-| Editor | Custom Edited Staff | W6XYZ | <editor@example.org> |
-`
-
-func TestUpdateNewsletterContentErrors(t *testing.T) {
-	issues := map[Issue]bool{{2026, 1}: true}
-
-	t.Run("empty file", func(t *testing.T) {
-		if _, _, err := updateNewsletterContent("", issues, defaultRepo, defaultBranch); err == nil {
-			t.Error("expected error for empty file")
-		}
-	})
-
-	t.Run("missing Archive heading", func(t *testing.T) {
-		if _, _, err := updateNewsletterContent("# Title\n\n## Staff\n", issues, defaultRepo, defaultBranch); err == nil {
-			t.Error("expected error when ## Archive is missing")
-		}
-	})
-
-	t.Run("missing table under Archive", func(t *testing.T) {
-		content := "# Title\n\n## Archive\n\nNo table here.\n\n## Staff\n\n| A | B |\n|---|---|\n"
-		if _, _, err := updateNewsletterContent(content, issues, defaultRepo, defaultBranch); err == nil {
-			t.Error("expected error when no pipe table exists under ## Archive")
-		}
-	})
-
-	t.Run("zero issues", func(t *testing.T) {
-		if _, _, err := updateNewsletterContent(sampleNewsletterMD, map[Issue]bool{}, defaultRepo, defaultBranch); err == nil {
-			t.Error("expected error for empty issues map")
-		}
-	})
+const sampleNewslettersJSON = `{
+  "repo": "PAARA-org/PAARAgraphs",
+  "branch": "main",
+  "years": [
+    {
+      "year": 2026,
+      "months": [1, 2]
+    }
+  ]
 }
+`
 
 func TestRunWithClientEndToEnd(t *testing.T) {
 	treeJSON := `{
@@ -505,14 +593,14 @@ func TestRunWithClientEndToEnd(t *testing.T) {
 
 	t.Run("dry-run reports diff in JSON without writing file", func(t *testing.T) {
 		tmp := t.TempDir()
-		mdPath := filepath.Join(tmp, "newsletter.md")
-		if err := os.WriteFile(mdPath, []byte(sampleNewsletterMD), 0644); err != nil {
+		jsonPath := filepath.Join(tmp, "newsletters.json")
+		if err := os.WriteFile(jsonPath, []byte(sampleNewslettersJSON), 0644); err != nil {
 			t.Fatal(err)
 		}
 
 		var out bytes.Buffer
 		opts := SyncOptions{
-			File:    mdPath,
+			File:    jsonPath,
 			Repo:    defaultRepo,
 			Branch:  defaultBranch,
 			APIBase: "https://api.test",
@@ -528,11 +616,11 @@ func TestRunWithClientEndToEnd(t *testing.T) {
 		}
 
 		// File on disk must be untouched.
-		after, err := os.ReadFile(mdPath)
+		after, err := os.ReadFile(jsonPath)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if string(after) != sampleNewsletterMD {
+		if string(after) != sampleNewslettersJSON {
 			t.Error("dry-run modified the file on disk")
 		}
 
@@ -551,16 +639,16 @@ func TestRunWithClientEndToEnd(t *testing.T) {
 		}
 	})
 
-	t.Run("updates file preserving intro and custom Staff, then idempotent rerun", func(t *testing.T) {
+	t.Run("updates file and preserves repo/branch, then idempotent rerun", func(t *testing.T) {
 		tmp := t.TempDir()
-		mdPath := filepath.Join(tmp, "newsletter.md")
-		if err := os.WriteFile(mdPath, []byte(sampleNewsletterMD), 0644); err != nil {
+		jsonPath := filepath.Join(tmp, "newsletters.json")
+		if err := os.WriteFile(jsonPath, []byte(sampleNewslettersJSON), 0644); err != nil {
 			t.Fatal(err)
 		}
 
 		var out1 bytes.Buffer
 		opts := SyncOptions{
-			File:    mdPath,
+			File:    jsonPath,
 			Repo:    defaultRepo,
 			Branch:  defaultBranch,
 			APIBase: "https://api.test",
@@ -577,22 +665,23 @@ func TestRunWithClientEndToEnd(t *testing.T) {
 			t.Errorf("unexpected human summary: %q", out1.String())
 		}
 
-		updatedBytes, err := os.ReadFile(mdPath)
+		updatedBytes, err := os.ReadFile(jsonPath)
 		if err != nil {
 			t.Fatal(err)
 		}
-		updated := string(updatedBytes)
-		if !strings.Contains(updated, "Custom intro paragraph that must stay untouched.") {
-			t.Error("intro text was not preserved")
-		}
-		if !strings.Contains(updated, "| Editor | Custom Edited Staff | W6XYZ | <editor@example.org> |") {
-			t.Error("custom Staff section was not preserved")
-		}
-		if !strings.Contains(updated, "2026/graph0526.pdf") || !strings.Contains(updated, "2026/graph0626.pdf") {
-			t.Error("newly added issues missing from updated table")
-		}
-		if strings.Contains(updated, "2026/graph0226.pdf") {
-			t.Error("removed issue still present in updated table")
+		wantFile := `{
+  "repo": "PAARA-org/PAARAgraphs",
+  "branch": "main",
+  "years": [
+    {
+      "year": 2026,
+      "months": [1, 5, 6]
+    }
+  ]
+}
+`
+		if string(updatedBytes) != wantFile {
+			t.Errorf("updated file mismatch:\ngot:\n%s\nwant:\n%s", string(updatedBytes), wantFile)
 		}
 
 		// Second run with JSON output must be idempotent and encode empty arrays as [].
@@ -611,15 +700,128 @@ func TestRunWithClientEndToEnd(t *testing.T) {
 		}
 	})
 
-	t.Run("missing file returns error", func(t *testing.T) {
+	t.Run("missing file is created gracefully (and skipped in dry-run)", func(t *testing.T) {
+		tmp := t.TempDir()
+		jsonPath := filepath.Join(tmp, "_data", "newsletters.json")
+
+		// Dry-run must not create file.
+		var dryOut bytes.Buffer
 		opts := SyncOptions{
-			File:    filepath.Join(t.TempDir(), "does-not-exist.md"),
+			File:    jsonPath,
+			Repo:    "custom/repo",
+			Branch:  "release",
+			APIBase: "https://api.test",
+			DryRun:  true,
+		}
+		resDry, err := runWithClient(client, opts, &dryOut, io.Discard)
+		if err != nil {
+			t.Fatalf("dry-run on missing file failed: %v", err)
+		}
+		if !resDry.Changed || len(resDry.Added) != 3 || len(resDry.Removed) != 0 {
+			t.Errorf("unexpected dry-run result: %+v", resDry)
+		}
+		if _, err := os.Stat(jsonPath); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("dry-run should not create missing file; stat err = %v", err)
+		}
+
+		// Actual run creates parent dir and writes file with custom repo/branch.
+		opts.DryRun = false
+		var out bytes.Buffer
+		res, err := runWithClient(client, opts, &out, io.Discard)
+		if err != nil {
+			t.Fatalf("run on missing file failed: %v", err)
+		}
+		if !res.Changed || !reflect.DeepEqual(res.Added, []string{"January 2026", "May 2026", "June 2026"}) {
+			t.Errorf("unexpected result: %+v", res)
+		}
+		written, err := os.ReadFile(jsonPath)
+		if err != nil {
+			t.Fatalf("expected file to be created: %v", err)
+		}
+		if !strings.Contains(string(written), `"repo": "custom/repo"`) || !strings.Contains(string(written), `"branch": "release"`) {
+			t.Errorf("expected custom repo/branch in written file:\n%s", string(written))
+		}
+	})
+
+	t.Run("formatting-only update reports changed with empty added/removed", func(t *testing.T) {
+		tmp := t.TempDir()
+		jsonPath := filepath.Join(tmp, "newsletters.json")
+		unformatted := `{"repo":"PAARA-org/PAARAgraphs","branch":"main","years":[{"year":2026,"months":[6,1,5]}]}`
+		if err := os.WriteFile(jsonPath, []byte(unformatted), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		var out bytes.Buffer
+		opts := SyncOptions{
+			File:    jsonPath,
 			Repo:    defaultRepo,
 			Branch:  defaultBranch,
 			APIBase: "https://api.test",
 		}
-		if _, err := runWithClient(client, opts, io.Discard, io.Discard); err == nil {
-			t.Fatal("expected error for missing file")
+		res, err := runWithClient(client, opts, &out, io.Discard)
+		if err != nil {
+			t.Fatalf("runWithClient failed: %v", err)
+		}
+		if !res.Changed || len(res.Added) != 0 || len(res.Removed) != 0 {
+			t.Errorf("expected Changed=true with empty diff, got %+v", res)
+		}
+		if !strings.Contains(out.String(), "formatting updated") {
+			t.Errorf("expected formatting updated in summary, got %q", out.String())
+		}
+	})
+
+	t.Run("invalid existing JSON returns error without calling API or modifying file", func(t *testing.T) {
+		tmp := t.TempDir()
+		jsonPath := filepath.Join(tmp, "newsletters.json")
+		corrupt := `{not valid json`
+		if err := os.WriteFile(jsonPath, []byte(corrupt), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		noCallClient := &mockHTTPClient{
+			handler: func(req *http.Request) (*http.Response, error) {
+				t.Fatal("HTTP client should not be called when existing JSON is corrupt")
+				return nil, nil
+			},
+		}
+		opts := SyncOptions{
+			File:    jsonPath,
+			Repo:    defaultRepo,
+			Branch:  defaultBranch,
+			APIBase: "https://api.test",
+		}
+		if _, err := runWithClient(noCallClient, opts, io.Discard, io.Discard); err == nil {
+			t.Fatal("expected error for corrupt existing JSON")
+		}
+		after, _ := os.ReadFile(jsonPath)
+		if string(after) != corrupt {
+			t.Error("corrupt file was unexpectedly modified")
+		}
+	})
+
+	t.Run("zero fetched issues returns error and preserves existing file", func(t *testing.T) {
+		tmp := t.TempDir()
+		jsonPath := filepath.Join(tmp, "newsletters.json")
+		if err := os.WriteFile(jsonPath, []byte(sampleNewslettersJSON), 0644); err != nil {
+			t.Fatal(err)
+		}
+		emptyClient := &mockHTTPClient{
+			handler: func(req *http.Request) (*http.Response, error) {
+				return jsonResponse(http.StatusOK, `{"truncated": false, "tree": []}`), nil
+			},
+		}
+		opts := SyncOptions{
+			File:    jsonPath,
+			Repo:    defaultRepo,
+			Branch:  defaultBranch,
+			APIBase: "https://api.test",
+		}
+		if _, err := runWithClient(emptyClient, opts, io.Discard, io.Discard); err == nil {
+			t.Fatal("expected error when 0 issues fetched")
+		}
+		after, _ := os.ReadFile(jsonPath)
+		if string(after) != sampleNewslettersJSON {
+			t.Error("existing file was modified despite zero-issues error")
 		}
 	})
 }
@@ -636,6 +838,9 @@ func TestParseFlags(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parseFlags failed: %v", err)
 		}
+		if opts.File != "_data/newsletters.json" {
+			t.Errorf("default File = %q; want _data/newsletters.json", opts.File)
+		}
 		if opts.File != defaultFile || opts.Repo != defaultRepo || opts.Branch != defaultBranch || opts.APIBase != defaultAPIBase {
 			t.Errorf("unexpected defaults: %+v", opts)
 		}
@@ -650,7 +855,7 @@ func TestParseFlags(t *testing.T) {
 	t.Run("explicit flags override env", func(t *testing.T) {
 		getenv := func(k string) string { return "env-token-123" }
 		opts, err := parseFlags([]string{
-			"-file", "custom.md",
+			"-file", "custom.json",
 			"-repo", "org/archive",
 			"-branch", "dev",
 			"-token", "cli-token",
@@ -661,7 +866,7 @@ func TestParseFlags(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parseFlags failed: %v", err)
 		}
-		if opts.File != "custom.md" || opts.Repo != "org/archive" || opts.Branch != "dev" ||
+		if opts.File != "custom.json" || opts.Repo != "org/archive" || opts.Branch != "dev" ||
 			opts.Token != "cli-token" || opts.APIBase != "http://localhost:8080" ||
 			!opts.DryRun || !opts.JSON {
 			t.Errorf("unexpected parsed flags: %+v", opts)

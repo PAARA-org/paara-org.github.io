@@ -106,11 +106,11 @@ The following steps must be followed:
 
 ## How to add a new newsletter (PAARAgraphs issue) via script
 
-The archive table in `newsletter.md` is synced from the PDFs published in the [PAARAgraphs repository](https://github.com/PAARA-org/PAARAgraphs).
+The archive data in `_data/newsletters.json` (rendered by `newsletter.md`) is synced from the PDFs published in the [PAARAgraphs repository](https://github.com/PAARA-org/PAARAgraphs).
 
 ### Automatic updates
 
-The **Update PAARAgraphs Newsletter** GitHub Action (`.github/workflows/update-newsletter.yml`) runs every 2 days at 11:00 UTC—1 hour after `PAARA-org/MemberRoster`'s archive sync (`0 10 */2 * *`)—and can be triggered any time from **Actions -> Update PAARAgraphs Newsletter -> Run workflow**. Whenever new PDFs appear in `PAARA-org/PAARAgraphs`, it updates `newsletter.md` and opens a pull request for `@PAARA-org/webmasters` to review.
+The **Update PAARAgraphs Newsletter** GitHub Action (`.github/workflows/update-newsletter.yml`) runs every 2 days at 11:00 UTC—1 hour after `PAARA-org/MemberRoster`'s archive sync (`0 10 */2 * *`)—and can be triggered any time from **Actions -> Update PAARAgraphs Newsletter -> Run workflow**. Whenever new PDFs appear in `PAARA-org/PAARAgraphs`, it updates `_data/newsletters.json` and opens a pull request for `@PAARA-org/webmasters` to review.
 
 ### Maintainer setup (GitHub App)
 
@@ -128,9 +128,9 @@ You can also run the sync script locally from the repository root:
 go run ./script/sync-newsletter
 ```
 
-* Pass `-dry-run` to preview changes without modifying `newsletter.md`: `go run ./script/sync-newsletter -dry-run`
+* Pass `-dry-run` to preview changes without modifying `_data/newsletters.json`: `go run ./script/sync-newsletter -dry-run`
 * Optionally pass a GitHub token for higher API rate limits: `GITHUB_TOKEN=<token> go run ./script/sync-newsletter`
-* Commit the updated `newsletter.md` on a branch and open a pull request.
+* Commit the updated `_data/newsletters.json` on a branch and open a pull request.
 
 ## How to add and synchronize photo albums (Google Drive)
 

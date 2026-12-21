@@ -1,5 +1,5 @@
 // script/sync-newsletter/main.go
-// Synchronizes the PAARAgraphs newsletter archive table in newsletter.md
+// Synchronizes the PAARAgraphs newsletter archive data in _data/newsletters.json
 // from the PAARA-org/PAARAgraphs GitHub repository without cloning it.
 //
 // Usage:
@@ -10,6 +10,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -18,6 +19,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -26,7 +28,7 @@ import (
 )
 
 const (
-	defaultFile    = "newsletter.md"
+	defaultFile    = "_data/newsletters.json"
 	defaultRepo    = "PAARA-org/PAARAgraphs"
 	defaultBranch  = "main"
 	defaultAPIBase = "https://api.github.com"
@@ -57,6 +59,19 @@ type SyncResult struct {
 	Removed []string `json:"removed"`
 }
 
+// NewsletterData represents the JSON structure stored in _data/newsletters.json.
+type NewsletterData struct {
+	Repo   string       `json:"repo"`
+	Branch string       `json:"branch"`
+	Years  []YearIssues `json:"years"`
+}
+
+// YearIssues groups the available issue months (1..12) for a single year.
+type YearIssues struct {
+	Year   int   `json:"year"`
+	Months []int `json:"months"`
+}
+
 // Issue identifies a single monthly PAARAgraphs issue.
 type Issue struct {
 	Year  int
@@ -68,29 +83,8 @@ func (i Issue) String() string {
 	return fmt.Sprintf("%s %04d", time.Month(i.Month).String(), i.Year)
 }
 
-type monthSpec struct {
-	abbr string
-	img  string
-}
-
-var months = [12]monthSpec{
-	{abbr: "JAN", img: "jan"},
-	{abbr: "FEB", img: "feb"},
-	{abbr: "MAR", img: "mar"},
-	{abbr: "APR", img: "apr"},
-	{abbr: "MAY", img: "may"},
-	{abbr: "JUN", img: "jun"},
-	{abbr: "JUL", img: "jul"},
-	{abbr: "AUG", img: "aug"},
-	{abbr: "SEP", img: "sep"},
-	{abbr: "OCT", img: "oct"},
-	{abbr: "NOV", img: "nov"},
-	{abbr: "DEC", img: "dec"},
-}
-
 var (
 	issuePathRegex = regexp.MustCompile(`^(\d{4})/graph(0[1-9]|1[0-2])(\d{2})\.pdf$`)
-	tableLinkRegex = regexp.MustCompile(`(?:/|\b)(\d{4})/graph(0[1-9]|1[0-2])(\d{2})\.pdf`)
 	yearDirRegex   = regexp.MustCompile(`^\d{4}$`)
 )
 
@@ -109,7 +103,7 @@ type contentsEntry struct {
 }
 
 // ============================================================================
-// Pure Parsing, Diffing & Table Generation
+// Pure Parsing, Diffing & JSON Rendering
 // ============================================================================
 
 // parseIssuePath parses a repository-relative PDF path such as
@@ -132,39 +126,43 @@ func parseIssuePath(path string) (Issue, bool) {
 	return Issue{Year: year, Month: month}, true
 }
 
-// parseExistingTableIssues extracts the set of issues already linked in the
-// existing Markdown archive table.
-func parseExistingTableIssues(tableLines []string) map[Issue]bool {
+// parseExistingJSON parses an existing _data/newsletters.json payload and
+// extracts its deduplicated set of issues.
+func parseExistingJSON(raw []byte) (map[Issue]bool, error) {
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return nil, errors.New("newsletter data file is empty")
+	}
+	var data NewsletterData
+	if err := json.Unmarshal(raw, &data); err != nil {
+		return nil, err
+	}
+
 	existing := make(map[Issue]bool)
-	for _, line := range tableLines {
-		matches := tableLinkRegex.FindAllStringSubmatch(line, -1)
-		for _, m := range matches {
-			if len(m) != 4 {
-				continue
+	for _, entry := range data.Years {
+		if entry.Year <= 0 {
+			return nil, fmt.Errorf("invalid year %d in newsletter data", entry.Year)
+		}
+		for _, month := range entry.Months {
+			if month < 1 || month > 12 {
+				return nil, fmt.Errorf("invalid month %d for year %d in newsletter data", month, entry.Year)
 			}
-			year, err1 := strconv.Atoi(m[1])
-			month, err2 := strconv.Atoi(m[2])
-			yy, err3 := strconv.Atoi(m[3])
-			if err1 != nil || err2 != nil || err3 != nil || yy != year%100 {
-				continue
-			}
-			existing[Issue{Year: year, Month: month}] = true
+			existing[Issue{Year: entry.Year, Month: month}] = true
 		}
 	}
-	return existing
+	return existing, nil
 }
 
 // diffIssues computes added and removed issue labels, each sorted
 // chronologically oldest-to-newest and always returned as non-nil slices.
 func diffIssues(existing, fetched map[Issue]bool) (added, removed []string) {
 	var addedIssues, removedIssues []Issue
-	for issue := range fetched {
-		if !existing[issue] {
+	for issue, ok := range fetched {
+		if ok && !existing[issue] {
 			addedIssues = append(addedIssues, issue)
 		}
 	}
-	for issue := range existing {
-		if !fetched[issue] {
+	for issue, ok := range existing {
+		if ok && !fetched[issue] {
 			removedIssues = append(removedIssues, issue)
 		}
 	}
@@ -191,120 +189,78 @@ func diffIssues(existing, fetched map[Issue]bool) (added, removed []string) {
 	return added, removed
 }
 
-// renderArchiveTable builds the Markdown pipe table for the archive section,
-// matching the exact spacing and formatting of newsletter.md.
-func renderArchiveTable(issues map[Issue]bool, repo, branch string) ([]string, error) {
-	if len(issues) == 0 {
-		return nil, errors.New("cannot render archive table with zero issues")
+func marshalJSONString(s string) (string, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(s); err != nil {
+		return "", err
 	}
+	return strings.TrimSuffix(buf.String(), "\n"), nil
+}
 
-	yearSet := make(map[int]bool)
-	maxYear, maxMonth := 0, 0
-	for issue := range issues {
-		yearSet[issue.Year] = true
-		if issue.Year > maxYear || (issue.Year == maxYear && issue.Month > maxMonth) {
-			maxYear = issue.Year
-			maxMonth = issue.Month
+// renderNewsletterJSON formats the newsletter archive data with 2-space
+// indentation, years sorted descending, each year's months sorted ascending on
+// a single line, and a trailing newline.
+func renderNewsletterJSON(issues map[Issue]bool, repo, branch string) (string, error) {
+	byYear := make(map[int][]int)
+	for issue, ok := range issues {
+		if !ok {
+			continue
 		}
+		if issue.Year <= 0 || issue.Month < 1 || issue.Month > 12 {
+			return "", fmt.Errorf("invalid issue: year=%d month=%d", issue.Year, issue.Month)
+		}
+		byYear[issue.Year] = append(byYear[issue.Year], issue.Month)
+	}
+	if len(byYear) == 0 {
+		return "", errors.New("cannot render newsletter data with zero issues")
 	}
 
-	years := make([]int, 0, len(yearSet))
-	for y := range yearSet {
+	years := make([]int, 0, len(byYear))
+	for y := range byYear {
 		years = append(years, y)
+		sort.Ints(byYear[y])
 	}
 	sort.Slice(years, func(i, j int) bool {
 		return years[i] > years[j]
 	})
 
-	lines := make([]string, 0, len(years)+2)
-	lines = append(lines,
-		" |      | JAN | FEB | MAR | APR | MAY | JUN | JUL | AUG | SEP | OCT | NOV | DEC |",
-		" |------|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|-----|",
-	)
-
-	for _, year := range years {
-		var row strings.Builder
-		fmt.Fprintf(&row, " | %04d |", year)
-		yy := year % 100
-		for month := 1; month <= 12; month++ {
-			if issues[Issue{Year: year, Month: month}] {
-				spec := months[month-1]
-				fmt.Fprintf(
-					&row,
-					` [<img src="/images/newsletter/%s.png" width="25" height="25" alt="%s">](https://docs.google.com/viewer?url=https://github.com/%s/blob/%s/%04d/graph%02d%02d.pdf?raw=true){:target="_blank"} |`,
-					spec.img, spec.abbr, repo, branch, year, month, yy,
-				)
-			} else if year > maxYear || (year == maxYear && month > maxMonth) {
-				row.WriteString(" |")
-			} else {
-				row.WriteString(" - |")
-			}
-		}
-		lines = append(lines, row.String())
-	}
-
-	return lines, nil
-}
-
-// updateNewsletterContent replaces only the Markdown pipe table under the
-// "## Archive" heading, preserving everything before and after it verbatim.
-func updateNewsletterContent(existing string, issues map[Issue]bool, repo, branch string) (string, map[Issue]bool, error) {
-	if existing == "" {
-		return "", nil, errors.New("newsletter file is empty; ## Archive heading not found")
-	}
-
-	hasTrailingNewline := strings.HasSuffix(existing, "\n")
-	trimmed := strings.TrimSuffix(existing, "\n")
-	lines := strings.Split(trimmed, "\n")
-
-	archiveIdx := -1
-	for i, line := range lines {
-		if strings.TrimSpace(line) == "## Archive" {
-			archiveIdx = i
-			break
-		}
-	}
-	if archiveIdx == -1 {
-		return "", nil, errors.New("## Archive heading not found")
-	}
-
-	tableStart := -1
-	for i := archiveIdx + 1; i < len(lines); i++ {
-		s := strings.TrimSpace(lines[i])
-		if strings.HasPrefix(s, "#") {
-			break
-		}
-		if strings.HasPrefix(s, "|") {
-			tableStart = i
-			break
-		}
-	}
-	if tableStart == -1 {
-		return "", nil, errors.New("markdown archive table not found under ## Archive")
-	}
-
-	tableEnd := tableStart
-	for tableEnd < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[tableEnd]), "|") {
-		tableEnd++
-	}
-
-	existingIssues := parseExistingTableIssues(lines[tableStart:tableEnd])
-
-	newTableLines, err := renderArchiveTable(issues, repo, branch)
+	repoJSON, err := marshalJSONString(repo)
 	if err != nil {
-		return "", nil, err
+		return "", err
+	}
+	branchJSON, err := marshalJSONString(branch)
+	if err != nil {
+		return "", err
 	}
 
-	updatedLines := make([]string, 0, tableStart+len(newTableLines)+len(lines)-tableEnd)
-	updatedLines = append(updatedLines, lines[:tableStart]...)
-	updatedLines = append(updatedLines, newTableLines...)
-	updatedLines = append(updatedLines, lines[tableEnd:]...)
-
-	updated := strings.Join(updatedLines, "\n")
-	if hasTrailingNewline {
-		updated += "\n"
+	var b strings.Builder
+	b.WriteString("{\n")
+	fmt.Fprintf(&b, "  \"repo\": %s,\n", repoJSON)
+	fmt.Fprintf(&b, "  \"branch\": %s,\n", branchJSON)
+	b.WriteString("  \"years\": [\n")
+	for i, year := range years {
+		b.WriteString("    {\n")
+		fmt.Fprintf(&b, "      \"year\": %d,\n", year)
+		b.WriteString("      \"months\": [")
+		for j, month := range byYear[year] {
+			if j > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(strconv.Itoa(month))
+		}
+		b.WriteString("]\n")
+		if i < len(years)-1 {
+			b.WriteString("    },\n")
+		} else {
+			b.WriteString("    }\n")
+		}
 	}
-	return updated, existingIssues, nil
+	b.WriteString("  ]\n")
+	b.WriteString("}\n")
+
+	return b.String(), nil
 }
 
 // ============================================================================
@@ -483,13 +439,31 @@ func formatHumanSummary(opts SyncOptions, res SyncResult, totalIssues int) strin
 }
 
 func runWithClient(client HTTPClient, opts SyncOptions, out, errOut io.Writer) (SyncResult, error) {
+	var raw []byte
+	var existingIssues map[Issue]bool
+	fileMode := os.FileMode(0644)
+	fileExists := true
+
 	info, err := os.Stat(opts.File)
 	if err != nil {
-		return SyncResult{}, fmt.Errorf("read %s: %w", opts.File, err)
-	}
-	raw, err := os.ReadFile(opts.File)
-	if err != nil {
-		return SyncResult{}, fmt.Errorf("read %s: %w", opts.File, err)
+		if errors.Is(err, os.ErrNotExist) {
+			fileExists = false
+			existingIssues = make(map[Issue]bool)
+		} else {
+			return SyncResult{}, fmt.Errorf("read %s: %w", opts.File, err)
+		}
+	} else {
+		if m := info.Mode().Perm(); m != 0 {
+			fileMode = m
+		}
+		raw, err = os.ReadFile(opts.File)
+		if err != nil {
+			return SyncResult{}, fmt.Errorf("read %s: %w", opts.File, err)
+		}
+		existingIssues, err = parseExistingJSON(raw)
+		if err != nil {
+			return SyncResult{}, fmt.Errorf("parse %s: %w", opts.File, err)
+		}
 	}
 
 	fetchedIssues, err := fetchIssues(client, opts, errOut)
@@ -497,24 +471,25 @@ func runWithClient(client HTTPClient, opts SyncOptions, out, errOut io.Writer) (
 		return SyncResult{}, err
 	}
 
-	updated, existingIssues, err := updateNewsletterContent(string(raw), fetchedIssues, opts.Repo, opts.Branch)
+	updated, err := renderNewsletterJSON(fetchedIssues, opts.Repo, opts.Branch)
 	if err != nil {
 		return SyncResult{}, err
 	}
 
 	added, removed := diffIssues(existingIssues, fetchedIssues)
 	res := SyncResult{
-		Changed: updated != string(raw),
+		Changed: !fileExists || updated != string(raw),
 		Added:   added,
 		Removed: removed,
 	}
 
 	if res.Changed && !opts.DryRun {
-		mode := info.Mode().Perm()
-		if mode == 0 {
-			mode = 0644
+		if dir := filepath.Dir(opts.File); dir != "" && dir != "." {
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				return SyncResult{}, fmt.Errorf("create directory %s: %w", dir, err)
+			}
 		}
-		if err := os.WriteFile(opts.File, []byte(updated), mode); err != nil {
+		if err := os.WriteFile(opts.File, []byte(updated), fileMode); err != nil {
 			return SyncResult{}, fmt.Errorf("write %s: %w", opts.File, err)
 		}
 	}
@@ -534,7 +509,7 @@ func runWithClient(client HTTPClient, opts SyncOptions, out, errOut io.Writer) (
 func parseFlags(args []string, getenv func(string) string) (SyncOptions, error) {
 	fs := flag.NewFlagSet("sync-newsletter", flag.ContinueOnError)
 	var opts SyncOptions
-	fs.StringVar(&opts.File, "file", defaultFile, "Path to newsletter.md to read and update in-place")
+	fs.StringVar(&opts.File, "file", defaultFile, "Path to _data/newsletters.json to read and update in-place")
 	fs.StringVar(&opts.Repo, "repo", defaultRepo, "GitHub owner/repo holding the PDF archive")
 	fs.StringVar(&opts.Branch, "branch", defaultBranch, "Branch in -repo")
 	fs.StringVar(&opts.Token, "token", "", "Optional GitHub API token (falls back to GITHUB_TOKEN env var)")
