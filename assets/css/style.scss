@@ -330,6 +330,34 @@ iframe[src*="youtube.com/embed"] {
   color: #174a7e;
 }
 
+/* PAARAphernalia equipment inventory tables (layout only; colors inherit light/dark table rules). */
+#main-content table.equipment-table th:first-child,
+#main-content table.equipment-table td:first-child {
+  min-width: 175px;
+}
+
+#main-content table.equipment-table td:first-child img {
+  display: block;
+  width: 120px;
+  max-width: none;
+  height: auto;
+  margin-top: 6px;
+  border-radius: 3px;
+}
+
+#main-content table.equipment-spec-table th:first-child,
+#main-content table.equipment-spec-table td:first-child {
+  min-width: 125px;
+  white-space: nowrap;
+}
+
+@media only screen and (max-width: 767px) {
+  #main-content table.equipment-table th:first-child,
+  #main-content table.equipment-table td:first-child {
+    min-width: 145px;
+  }
+}
+
 /* PAARAgraphs staff table. Dark mode overrides live in dark.css. */
 #main-content table.newsletter-staff th:nth-child(3),
 #main-content table.newsletter-staff td:nth-child(3) {
