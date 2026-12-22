@@ -358,6 +358,76 @@ iframe[src*="youtube.com/embed"] {
   }
 }
 
+/* Simplex frequency table (layout/typography only; colors inherit light/dark table rules). */
+#main-content table.simplex-table th,
+#main-content table.simplex-table td {
+  padding: 5px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content table.simplex-table th {
+  line-height: 1.3;
+}
+
+#main-content table.simplex-table th a {
+  display: block;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#main-content table.simplex-table th:first-child,
+#main-content table.simplex-table td:first-child {
+  text-align: center;
+}
+
+@media only screen and (min-width: 768px) {
+  #main-content table.simplex-table {
+    display: table;
+    width: 100%;
+  }
+}
+
+@media only screen and (min-width: 768px) and (max-width: 959px) {
+  #main-content table.simplex-table th,
+  #main-content table.simplex-table td {
+    padding: 5px 4px;
+    font-size: 12px;
+  }
+
+  #main-content table.simplex-table th a {
+    font-size: 11px;
+  }
+}
+
+/* Frequency usage tables (layout/typography only; colors inherit light/dark table rules). */
+#main-content table.freq-table th:first-child,
+#main-content table.freq-table td:first-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content table.freq-table-channels th:first-child,
+#main-content table.freq-table-channels td:first-child {
+  text-align: center;
+}
+
+#main-content table.freq-table-channels th:nth-child(2),
+#main-content table.freq-table-channels td:nth-child(2) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media only screen and (min-width: 768px) {
+  #main-content table.freq-table {
+    display: table;
+    width: 100%;
+  }
+}
+
 /* PAARAgraphs staff table. Dark mode overrides live in dark.css. */
 #main-content table.newsletter-staff th:nth-child(3),
 #main-content table.newsletter-staff td:nth-child(3) {
