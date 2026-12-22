@@ -1,13 +1,13 @@
 # APRS Information & Standards
 
-* [aprs.fi](https://aprs.fi)
+* [aprs.fi](https://aprs.fi){:target="_blank"}
     * Check APRS traffic (beacons and messages), track one station on the map.
-* [WinAPRS & MacAPRS](http://www.winaprs.org/)
+* [WinAPRS & MacAPRS](http://www.winaprs.org/){:target="_blank"}
     * Fairly capable software, half-way decent mapping support. $50 to register.
-* [UI-View](http://www.ui-view.org/)
+* [UI-View](http://www.ui-view.org/){:target="_blank"}
     * Easiest-to-use APRS software, but no zoomable maps without purchase of Precision Mapping.
     * APRS for Microsoft MapPoint. Great maps, but very limited features. $104 with MapPoint, $30 without.
-* [AGWTracker](https://www.sv2agw.com/ham)
+* [AGWTracker](https://www.sv2agw.com/ham){:target="_blank"}
     * Newest Windows APRS software. Great GeoTIFF map support, several cool features. $50 to register.
 
 ## APRS Map Servers
@@ -16,7 +16,7 @@ For those that don’t have APRS software installed or even a means of receiving
 
 ## Maps and Data Files for WinAPRS
 
-* [Latest FCC Callsign Database](http://wireless.fcc.gov/uls/data/complete/l_amat.zip)
+* [Latest FCC Callsign Database](http://wireless.fcc.gov/uls/data/complete/l_amat.zip){:target="_blank"}
     * This is updated once a week on weekends (so downloading it every monday will keep you current), but before you download it, be forewarned that it is huge—66.1 MB at last check! Download this file, extract its contents from the archive, place them in the directory of your choice. Next, launch WinAPRS and select CallBook DataBase from the Settings menu, select FCC 2000 & Later from the top drop-down listbox, enter the full path to the EN.dat and EN.idx files in the next two fields, respectively, and finally, press the Call Index button. Wait for the process to finish, and then press the OK button.
 * Bay Area Elevation Maps (DEMs)
     * These data files contain fairly coarse, fairly old elevation data that WinAPRS can use to display a color shaded base map that will give you a rough idea of the terrain, while still seeing the roads and labels from the TIGER maps. Download these files, uncompress them with WinZip (or something similar), then place them in your c:\Program Files\WinAPRS\DEMS\ directory.
@@ -44,8 +44,8 @@ For those that don’t have APRS software installed or even a means of receiving
 ## APRS and GPS-Related Standards
 
 * APRS Specifications
-    * For much of its life, APRS was loosely documented in the many text files that are part of the APRSdos documentation files. Recently, it has been formalized as a specification in cooperation with TAPR: [APRS Protocol Specification 1.01](ftp://ftp.tapr.org/aprssig/aprsspec/spec/aprs101/APRS101.pdf) (PDF file, adopted August 31, 2000).
-* [Height Above Average Terrain (HAAT)](http://www.qsl.net/miarc/haat_inst.html)
+    * For much of its life, APRS was loosely documented in the many text files that are part of the APRSdos documentation files. Recently, it has been formalized as a specification in cooperation with TAPR: [APRS Protocol Specification 1.01](ftp://ftp.tapr.org/aprssig/aprsspec/spec/aprs101/APRS101.pdf){:target="_blank"} (PDF file, adopted August 31, 2000).
+* [Height Above Average Terrain (HAAT)](http://www.qsl.net/miarc/haat_inst.html){:target="_blank"}
     * An international standard used for determining signal coverage of radio signals. The antenna height above the average terrain elevations from 3.2 to 16 kilometers (2 to 10 miles) from the antenna for the eight directions spaced evenly for each 45° of azimuth starting with true north. Note: In general, a different antenna height above average terrain will be determined in each direction from the antenna. The average of these eight heights is the antenna height above average terrain. In some cases, such as seashore, fewer than eight directions may be used. For international coordination, it is officially measured in meters, even by the FCC in the USA.
 * Main National Frequency: 144.39 MHz
     * This is the frequency that stations and digipeaters listen and beacon on.
@@ -76,3 +76,7 @@ For those that don’t have APRS software installed or even a means of receiving
     * If a local node is running the right software, it can respond to query packets with requested information, if available.
 * Latitude/Longitude Calculators
     * [Lat/Lon Coordinates can be expressed in one of three ways](http://www.maptools.com/UsingLatLon/Formats.html){:target="_blank"}: decimal degrees, degrees minutes and seconds, or degrees and decimal minutes. Several sites offer conversion between the first two type, including the [FCC Lat/Lon Calculator](http://www.fcc.gov/mb/audio/bickel/DDDMMSS-decimal.html){:target="_blank"} and the [Efficacy.net Lat/Lon Converter](http://efficacy.net/experiments/convert_lat_long/){:target="_blank"}. Also of interest is the [AMSAT GridSquare Converter](http://www.amsat.org/amsat/toys/gridconv.html){:target="_blank"}. APRS coordinates are reported using Degrees and Decimal Minutes, in a concatenated format that looks like DDDMM.MM, so that 12215.79 represents 122.26330 degrees.
+
+---
+
+[← Back to Resources](/resources.html)

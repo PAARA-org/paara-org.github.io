@@ -117,7 +117,7 @@ Approximately 500 pounds of 30 Amp, 3 prong, twistlock power distribution cable.
 * Force 12 C-3SS Triband Beam (10, 15, 20 m)
     * ![Force 12 C-3SS triband beam](/images/Force12MultibandBeamButton3.jpeg)
     * Force 12 multi-element, with special balun.
-    * [Force 12 C-3ss Web site](http://force12inc.com/)
+    * [Force 12 C-3ss Web site](http://force12inc.com/){:target="_blank"}
 * 80 m phone dipole
     * 177′ long, tuned for 3950 kHz.
 * 75 m phone dipole
@@ -177,4 +177,8 @@ Approximately 500 pounds of 30 Amp, 3 prong, twistlock power distribution cable.
     * We have one 36-cup, one 30-cup, and one 10-cup coffee maker, stored in a secret location.
 * Raffle bin
 * One hexagonal raffle bin, kept by Jim Rice.
+
+---
+
+[← Back to Resources](/resources.html)
 

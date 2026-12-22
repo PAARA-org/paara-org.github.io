@@ -87,6 +87,24 @@ a.sidebar-sublink.current {
   text-decoration-color: black;
 }
 
+/* Keep desktop sidebar sublinks clear of #main-content heading "//" prefixes
+   that protrude left into aside#sidebar. Mobile drawer overrides stay intact. */
+aside#sidebar .sidebar-sublinks {
+  box-sizing: border-box;
+  margin-left: 4px;
+  padding-left: 8px;
+  padding-right: 38px;
+}
+
+aside#sidebar a.sidebar-sublink {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+aside#sidebar a.sidebar-sublink.current {
+  font-size: 14.5px;
+}
+
 .mobile-navigation-bar,
 .mobile-drawer:not([open]) {
   display: none;

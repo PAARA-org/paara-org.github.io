@@ -6,6 +6,10 @@ BAERS provides 1-day class and testing sessions (8:00am to 4:00pm) for those int
 
 ## Ham Test Sessions (VE Exams)
 
-[ARRL VEC in Santa Clara Valley](http://www.svve.org/)
+[ARRL VEC in Santa Clara Valley](http://www.svve.org/){:target="_blank"}
 Saratoga exam sessions 1st and 3rd Saturdays each month.
+
+---
+
+[← Back to Resources](/resources.html)
 

@@ -81,3 +81,12 @@ Channel|Frequency|Uses
 23|147.555|Palo Alto Tac; HMB ARES Tac; Menlo Park ARES Tac
 24|147.570|Foster City ARES Tac; Cupertino Tac 1
 25|147.585|Sunnyvale / TRW Tac; Oakland
+
+## Related Pages
+
+* [Repeater & Frequency Listings](/pages/res-freqlist.html)
+* [Simplex Operations](/pages/res-simplex.html)
+
+---
+
+[← Back to Resources](/resources.html)

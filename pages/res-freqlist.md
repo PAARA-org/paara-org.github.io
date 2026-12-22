@@ -25,7 +25,7 @@ The controlling authorities are ARRL (National) and NARCC (Northern California).
 
 The controlling authorities are [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html){:target="_blank"} for the national band plan, [NARCC](http://www.narcc.org/){:target="_blank"} (which allocates the ranges for digital modes in Northern California, in conjunction with NCPA), [NCPA](https://ncpa.n0ary.org/bandplan/digital_db.php){:target="_blank"} (the Northern California Packet Association, which assigns most discrete frequencies within the digital ranges), [PSNC](https://ncpa.n0ary.org/group/bbs/coordination.php){:target="_blank"} (Packet Sysops of Northern California, which coordinates BBS stations in Northern California), [DXPSN](https://ncpa.n0ary.org/group/dxpsn/index.php){:target="_blank"} (the DX Packet Spotting Network, which coordinates DX Spotting, a.k.a. DX Packet Cluster), and [WSWSS](https://www.facebook.com/groups/135167899830335/){:target="_blank"} (the Western States Weak Signal Society).
 
-* [Northern California Packet Association](https://ncpa.n0ary.org)
+* [Northern California Packet Association](https://ncpa.n0ary.org){:target="_blank"}
     * The coordinating body for the digital frequencies in Norther California.
 * APRS
     * 144.390
@@ -40,5 +40,14 @@ The controlling authorities are [ARRL](http://www.arrl.org/FandES/field/regulati
 
 ## Emergency/Government Frequencies
 
-* [California Emergency Frequencies](https://www.radioreference.com/db/aid/1009)
+* [California Emergency Frequencies](https://www.radioreference.com/db/aid/1009){:target="_blank"}
     * California Governor's Office of Emergency Services (OES) list of discreet frequencies and radio networks.
+
+## Related Pages
+
+* [SF Bay Area 2m Frequencies and Usage](/pages/res-2mfreq.html)
+* [Simplex Operations](/pages/res-simplex.html)
+
+---
+
+[← Back to Resources](/resources.html)
