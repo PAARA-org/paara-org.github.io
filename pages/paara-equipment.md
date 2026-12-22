@@ -66,7 +66,7 @@ For actively maintained documentation on current club gear, see PAARA's [Equipme
 | **Hy-Gain TH5/MK2 Tribander (10, 15, 20 m)** | 10, 15, and 20 m tribander. | Stored at KG6LWE's shop; needs replacement clamps. |
 | **KLM KT-34 Tribander (10, 15, 20 m)** | 10, 15, and 20 m tribander. Donated from Vieks West (SK) in San Mateo. | Stored at Doug, KG6LWE's shop in the white trailer. |
 | **KLM 40M-3A**<br>![KLM 40M-3A 40-meter 3-element beam](/images/40m3elementBeamButton3.jpeg) | 40 m 3-element beam with coax balun, used for nighttime 40 m contacts. Mounted on the heaviest tower we move to the site (the lightest steel tower); cannot be raised in windy conditions. | Elements stored at KG6LWE's shop; boom and truss stored next to the big trailer. |
-| **Force 12 C-3SS Triband Beam (10, 15, 20 m)**<br>![Force 12 C-3SS triband beam](/images/Force12MultibandBeamButton3.jpeg) | Force 12 multi-element tribander with special balun. [Force 12 C-3SS web site](http://force12inc.com/){:target="_blank"} | — |
+| **Force 12 C-3SS Triband Beam (10, 15, 20 m)**<br>![Force 12 C-3SS triband beam](/images/Force12MultibandBeamButton3.jpeg) | Force 12 multi-element tribander with special balun. | — |
 {: .equipment-table}
 
 ### Wire Dipoles
