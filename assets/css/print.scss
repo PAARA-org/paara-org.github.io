@@ -229,3 +229,21 @@ footer a {
 .clearfix {display: inline-block;}
 * html .clearfix {height: 1%;}
 .clearfix {display: block;}
+
+/* Search controls are not useful on paper; printed results keep their links. */
+.site-search-widget,
+.site-search-overlay,
+.search-page-form,
+.search-filters,
+.search-pagination,
+.search-highlight-bar {
+  display: none;
+}
+
+mark.search-page-hit,
+mark.search-page-hit-active {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  outline: none;
+}

@@ -1,3 +1,5 @@
+<div class="meetings-archive" data-search-ignore="true" markdown="1">
+
 <div class="meetings-callout">
   <div class="meetings-callout-info">
     <div class="meetings-callout-title">Club &amp; Board Meetings</div>
@@ -55,3 +57,5 @@
 })();
 </script>
 {% endif %}
+
+</div>
