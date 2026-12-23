@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build PAARA's static BM25F search index from rendered HTML in _site/.
+"""Build PAARA's static BM25F search index from rendered HTML in _site/ and PAARAgraphs JSONL corpus.
 
 Writes:
   <output-dir>/manifest.json
   <output-dir>/core.json
+  <output-dir>/paaragraphs-<decade>s.json  (dynamic per-decade deferred shards, newest decade first)
 
 Uses Python 3 standard library only.
 """
@@ -33,6 +34,7 @@ SECTIONS = [
     {"id": "meetings", "label": "Meetings"},
     {"id": "events", "label": "Events"},
     {"id": "guides", "label": "Setup Guides"},
+    {"id": "newsletters", "label": "PAARAgraphs"},
 ]
 
 MONTH_NAMES = {
@@ -108,6 +110,7 @@ TIER1_CORE_URLS = frozenset(
         "/officers.html",
         "/membership.html",
         "/membership/pay.html",
+        "/newsletter.html",
         "/pages/dmr-and-fm-repeaters.html",
         "/pages/res-repeater.html",
         "/nets.html",
@@ -123,6 +126,13 @@ TIER1_CORE_URLS = frozenset(
         "/donate.html",
     }
 )
+
+DEFAULT_PAARAGRAPHS_REPO = "PAARA-org/PAARAgraphs"
+DEFAULT_PAARAGRAPHS_BRANCH = "main"
+PAARAGRAPHS_MIN_YEAR = 2011
+PAARAGRAPHS_SHARD_FILE_RE = re.compile(r"^paaragraphs-\d{4}s\.json$")
+DOUBLE_QUOTE_CHARS = frozenset({'"', "\u201c", "\u201d"})
+NEGATION_NEXT_RE = re.compile(r'[A-Za-z0-9"\u201c\u201d]')
 
 SITE_TITLE_SUFFIX_RE = re.compile(
     r"\s*\|\s*Palo Alto Amateur Radio Association\s*$", re.IGNORECASE
@@ -687,6 +697,12 @@ def enrich_document_metadata(
         title = h1 or "PAARA Club Badges"
         extra_meta.extend(["badge", "badges", "nametag"])
         prior = TIER1_BOOST
+    elif url == "/newsletter.html":
+        extra_meta.extend(["newsletter", "newsletters", "paaragraphs"])
+        prior = TIER1_BOOST
+    elif url in ("/membership.html", "/membership/pay.html"):
+        extra_meta.extend(["member", "members", "memberships"])
+        prior = TIER1_BOOST
     elif url == "/calendar.html":
         prior = CALENDAR_BOOST
     elif re.fullmatch(r"/bylaws/\d{4}\.html", url):
@@ -721,12 +737,185 @@ def is_excluded_url(url: str, symlink_urls: set[str]) -> bool:
     return any(pat.match(url) for pat in EXCLUDED_URL_PATTERNS)
 
 
+def load_newsletters_repo_config(newsletters_file: Path | None) -> tuple[str, str]:
+    """Read (repo, branch) from _data/newsletters.json with safe defaults."""
+    repo = DEFAULT_PAARAGRAPHS_REPO
+    branch = DEFAULT_PAARAGRAPHS_BRANCH
+    if newsletters_file is None or not newsletters_file.is_file():
+        return repo, branch
+    try:
+        data = json.loads(newsletters_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return repo, branch
+    if isinstance(data, dict):
+        raw_repo = str(data.get("repo") or "").strip()
+        raw_branch = str(data.get("branch") or "").strip()
+        if raw_repo:
+            repo = raw_repo
+        if raw_branch:
+            branch = raw_branch
+    return repo, branch
+
+
+def compute_paaragraphs_boost(year: int, reference_year: int) -> float:
+    """Smooth PAARAgraphs prior boost from 0.72 (2011) up to 0.88 (reference_year)."""
+    span = max(1, reference_year - PAARAGRAPHS_MIN_YEAR)
+    ratio = max(0.0, min(1.0, (year - PAARAGRAPHS_MIN_YEAR) / span))
+    return round(0.72 + 0.16 * ratio, 3)
+
+
+def load_paaragraphs_records(paaragraphs_dir: Path | None) -> list[dict[str, Any]]:
+    """Load PAARAgraphs issue records (year >= 2011) sorted newest-first (-year, -month)."""
+    if paaragraphs_dir is None or not paaragraphs_dir.is_dir():
+        return []
+
+    by_issue: dict[tuple[int, int], dict[str, Any]] = {}
+    for jsonl_path in sorted(paaragraphs_dir.glob("*.jsonl")):
+        for raw_line in jsonl_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            rec = json.loads(line)
+            year = int(rec["year"])
+            month = int(rec["month"])
+            if year < PAARAGRAPHS_MIN_YEAR or not (1 <= month <= 12):
+                continue
+            by_issue[(year, month)] = rec
+
+    records = list(by_issue.values())
+    records.sort(key=lambda r: (-int(r["year"]), -int(r["month"]), str(r.get("file", ""))))
+    return records
+
+
+def _finalize_shard(
+    docs: list[dict[str, Any]],
+    inv: dict[str, list[list[int]]],
+    total_lens: dict[str, int],
+) -> dict[str, Any]:
+    doc_count = len(docs)
+    avgdl = {
+        field: round(total_lens[field] / doc_count, 4) if doc_count and total_lens[field] > 0 else 1.0
+        for field in ("t", "h", "m", "b")
+    }
+    sorted_inv = {tok: inv[tok] for tok in sorted(inv)}
+    return {
+        "params": {
+            "k1": BM25F_PARAMS["k1"],
+            "b": BM25F_PARAMS["b"],
+            "w": BM25F_PARAMS["w"],
+            "avgdl": avgdl,
+            "N": doc_count,
+        },
+        "docs": docs,
+        "inv": sorted_inv,
+    }
+
+
+def build_paaragraphs_shard(
+    records: list[dict[str, Any]],
+    reference_year: int,
+    repo: str = DEFAULT_PAARAGRAPHS_REPO,
+    branch: str = DEFAULT_PAARAGRAPHS_BRANCH,
+) -> dict[str, Any]:
+    """Build one BM25F shard dict for a newest-first slice of PAARAgraphs issue records."""
+    docs: list[dict[str, Any]] = []
+    inv: dict[str, list[list[int]]] = {}
+    total_lens = {"t": 0, "h": 0, "m": 0, "b": 0}
+
+    for rec in records:
+        year = int(rec["year"])
+        month = int(rec["month"])
+        mm = f"{month:02d}"
+        month_full = MONTH_NAMES.get(mm, mm)
+        month_abbr = MONTH_ABBRS.get(mm, mm)
+        file_rel = str(rec.get("file") or "").strip().lstrip("/")
+        if not file_rel:
+            yy = f"{year % 100:02d}"
+            file_rel = f"{year}/graph{mm}{yy}.pdf"
+        filename = Path(file_rel).name
+
+        x_parts: list[str] = []
+        po: list[list[int]] = []
+        cursor = 0
+        for page in rec.get("pages") or []:
+            page_text = clean_whitespace(str(page.get("text") or ""))
+            if not page_text:
+                continue
+            page_num = int(page.get("p", 1))
+            if x_parts:
+                cursor += 1
+            po.append([cursor, page_num])
+            x_parts.append(page_text)
+            cursor += len(page_text)
+
+        if not po:
+            po = [[0, 1]]
+
+        full_text = " ".join(x_parts)
+        raw_headings = rec.get("headings") or []
+        headings_text = " ".join(h for h in (clean_whitespace(str(item)) for item in raw_headings) if h)
+
+        date_str = f"{year:04d}-{mm}"
+        title = f"{month_full} {year} PAARAgraphs"
+        direct_url = f"https://github.com/{repo}/blob/{branch}/{file_rel}?raw=true"
+        viewer_url = f"https://docs.google.com/viewer?url={direct_url}"
+        url_label = f"PAARAgraphs \u00b7 {month_full} {year} \u00b7 PDF ({filename})"
+        meta_text = f"PAARAgraphs newsletter {filename} {date_str} {month_full} {year} {month_abbr} {year}"
+        prior = compute_paaragraphs_boost(year, reference_year)
+
+        tf_t, len_t = tokenize_field(title)
+        tf_h, len_h = tokenize_field(headings_text)
+        tf_m, len_m = tokenize_field(meta_text)
+        tf_b, len_b = tokenize_field(full_text)
+
+        if len_t == 0 and len_h == 0 and len_b == 0:
+            continue
+
+        doc_id = len(docs)
+        docs.append(
+            {
+                "u": viewer_url,
+                "du": direct_url,
+                "ul": url_label,
+                "t": title,
+                "s": "newsletters",
+                "d": date_str,
+                "p": "",
+                "b": prior,
+                "x": full_text,
+                "po": po,
+                "l": [len_t, len_h, len_m, len_b],
+            }
+        )
+
+        total_lens["t"] += len_t
+        total_lens["h"] += len_h
+        total_lens["m"] += len_m
+        total_lens["b"] += len_b
+
+        all_tokens = set(tf_t) | set(tf_h) | set(tf_m) | set(tf_b)
+        for tok in all_tokens:
+            inv.setdefault(tok, []).append(
+                [
+                    doc_id,
+                    tf_t.get(tok, 0),
+                    tf_h.get(tok, 0),
+                    tf_m.get(tok, 0),
+                    tf_b.get(tok, 0),
+                ]
+            )
+
+    return _finalize_shard(docs, inv, total_lens)
+
+
 def build_index(
     site_dir: Path,
     repo_root: Path,
     output_dir: Path | None = None,
+    paaragraphs_dir: Path | None = None,
+    newsletters_file: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Build manifest and core BM25F index dicts from site_dir and write JSON files."""
+    """Build manifest, core HTML shard, and optional deferred PAARAgraphs shards."""
     if not site_dir.is_dir():
         raise FileNotFoundError(f"Built site directory not found: {site_dir}")
 
@@ -734,14 +923,16 @@ def build_index(
     symlink_urls = set(symlinks.keys())
     canonical_targets = set(symlinks.values())
     meetings_meta = load_meetings_metadata(repo_root)
+    pg_records = load_paaragraphs_records(paaragraphs_dir)
 
-    # Determine reference year dynamically from indexed meetings/events and clock.
+    # Determine reference year dynamically from indexed meetings/newsletters and clock.
     current_year = datetime.datetime.now(datetime.timezone.utc).year
     max_meeting_year = max(
         (int(m["year"]) for m in meetings_meta.values() if m.get("year")),
         default=current_year,
     )
-    reference_year = max(current_year, max_meeting_year)
+    max_pg_year = max((int(r["year"]) for r in pg_records), default=current_year)
+    reference_year = max(current_year, max_meeting_year, max_pg_year)
 
     html_files = sorted(site_dir.rglob("*.html"))
     docs: list[dict[str, Any]] = []
@@ -815,33 +1006,41 @@ def build_index(
                 ]
             )
 
-    doc_count = len(docs)
-    avgdl = {
-        field: round(total_lens[field] / doc_count, 4) if doc_count and total_lens[field] > 0 else 1.0
-        for field in ("t", "h", "m", "b")
-    }
+    core = _finalize_shard(docs, inv, total_lens)
 
-    sorted_inv = {tok: inv[tok] for tok in sorted(inv)}
+    manifest_shards: list[dict[str, str]] = [
+        {"id": "core", "kind": "full", "url": "core.json"},
+    ]
+    deferred_shards: list[tuple[str, dict[str, Any]]] = []
 
-    core = {
-        "params": {
-            "k1": BM25F_PARAMS["k1"],
-            "b": BM25F_PARAMS["b"],
-            "w": BM25F_PARAMS["w"],
-            "avgdl": avgdl,
-            "N": doc_count,
-        },
-        "docs": docs,
-        "inv": sorted_inv,
-    }
+    if pg_records:
+        resolved_newsletters_file = (
+            newsletters_file if newsletters_file is not None else (repo_root / "_data" / "newsletters.json")
+        )
+        pg_repo, pg_branch = load_newsletters_repo_config(resolved_newsletters_file)
+        records_by_decade: dict[int, list[dict[str, Any]]] = {}
+        for rec in pg_records:
+            decade = (int(rec["year"]) // 10) * 10
+            records_by_decade.setdefault(decade, []).append(rec)
+
+        for decade in sorted(records_by_decade.keys(), reverse=True):
+            shard_id = f"paaragraphs-{decade}s"
+            shard_filename = f"{shard_id}.json"
+            shard_dict = build_paaragraphs_shard(
+                records_by_decade[decade],
+                reference_year,
+                repo=pg_repo,
+                branch=pg_branch,
+            )
+            if shard_dict["params"]["N"] > 0:
+                manifest_shards.append({"id": shard_id, "kind": "deferred", "url": shard_filename})
+                deferred_shards.append((shard_filename, shard_dict))
 
     manifest = {
         "version": 1,
         "generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "sections": SECTIONS,
-        "shards": [
-            {"id": "core", "kind": "full", "url": "core.json"},
-        ],
+        "shards": manifest_shards,
     }
 
     if output_dir is not None:
@@ -854,8 +1053,31 @@ def build_index(
             json.dumps(core, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
+        emitted_shard_files = {shard_filename for shard_filename, _ in deferred_shards}
+        for shard_filename, shard_dict in deferred_shards:
+            (output_dir / shard_filename).write_text(
+                json.dumps(shard_dict, ensure_ascii=False, separators=(",", ":")),
+                encoding="utf-8",
+            )
+        for existing_path in output_dir.iterdir():
+            if (
+                existing_path.is_file()
+                and PAARAGRAPHS_SHARD_FILE_RE.match(existing_path.name)
+                and existing_path.name not in emitted_shard_files
+            ):
+                existing_path.unlink()
 
     return manifest, core
+
+
+def load_search_shards(search_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Load manifest.json and all listed shards (full + deferred) in manifest order."""
+    manifest = json.loads((search_dir / "manifest.json").read_text(encoding="utf-8"))
+    shards = [
+        json.loads((search_dir / entry["url"]).read_text(encoding="utf-8"))
+        for entry in manifest.get("shards", [])
+    ]
+    return manifest, shards
 
 
 def damerau_levenshtein_is_one(a: str, b: str) -> bool:
@@ -891,56 +1113,303 @@ def damerau_levenshtein_is_one(a: str, b: str) -> bool:
     return True
 
 
+def _normalize_for_phrase_match(text: str) -> str:
+    """Normalize text for exact phrase matching on word boundaries."""
+    if not text:
+        return ""
+    cleaned = PLACEHOLDER_RE.sub(" ", text).lower()
+    return re.sub(r"['\u2019]s\b", "", cleaned)
+
+
+def _compile_phrase_regex(phrase_text: str) -> tuple[list[str], re.Pattern[str] | None]:
+    """Extract alphanumeric word sequence and compile word-boundary phrase regex."""
+    norm = _normalize_for_phrase_match(phrase_text)
+    words = re.findall(r"[a-z0-9]+", norm)
+    if not words:
+        return [], None
+    joined = r"[^a-z0-9]+".join(re.escape(w) for w in words)
+    pattern = re.compile(rf"(?<![a-z0-9]){joined}(?![a-z0-9])")
+    return words, pattern
+
+
+def parse_search_query(query: str) -> dict[str, Any]:
+    """Parse Boolean & phrase query syntax shared with assets/js/search.js.
+
+    Supports:
+      - "exact phrase" (ASCII or curly double quotes; unclosed trailing quote treated
+        as phrase when >= 2 chars)
+      - -word and -"exact phrase" exclusions (only when '-' is at query start or after
+        whitespace and followed by [A-Za-z0-9"\\u201c\\u201d], preserving IC-7300)
+      - standalone OR / or disjunctions binding adjacent positive clauses
+      - standalone AND / and conjunctions (uppercase AND sets explicit_and=True)
+    """
+    clauses: list[list[dict[str, Any]]] = []
+    excluded_terms: list[str] = []
+    excluded_phrases: list[re.Pattern[str]] = []
+    positive_raw_parts: list[str] = []
+    explicit_and = False
+    has_quoted_phrase = False
+    pending_or = False
+
+    if not query:
+        return {
+            "clauses": clauses,
+            "excluded_terms": excluded_terms,
+            "excluded_phrases": excluded_phrases,
+            "explicit_and": False,
+            "has_quoted_phrase": False,
+            "positive_phrase": "",
+        }
+
+    n = len(query)
+    i = 0
+    while i < n:
+        while i < n and query[i].isspace():
+            i += 1
+        if i >= n:
+            break
+
+        at_word_start = i == 0 or query[i - 1].isspace()
+        negated = False
+        if at_word_start and query[i] == "-" and (i + 1 < n) and NEGATION_NEXT_RE.match(query[i + 1]):
+            negated = True
+            i += 1
+
+        if i < n and query[i] in DOUBLE_QUOTE_CHARS:
+            i += 1
+            start = i
+            while i < n and query[i] not in DOUBLE_QUOTE_CHARS:
+                i += 1
+            inner = query[start:i]
+            closed = i < n and query[i] in DOUBLE_QUOTE_CHARS
+            if closed:
+                i += 1
+
+            stripped_inner = inner.strip()
+            if not closed and len(stripped_inner) < 2:
+                # Unclosed trailing quote with <2 chars: treat as plain tokens (none >= 2 chars)
+                continue
+
+            words, phrase_re = _compile_phrase_regex(stripped_inner)
+            if not words or phrase_re is None or len("".join(words)) < 2:
+                continue
+
+            if negated:
+                excluded_phrases.append(phrase_re)
+            else:
+                has_quoted_phrase = True
+                index_terms = tokenize_query(stripped_inner)
+                atom = {
+                    "kind": "phrase",
+                    "words": words,
+                    "regex": phrase_re,
+                    "terms": index_terms,
+                    "raw": stripped_inner,
+                }
+                if pending_or and clauses:
+                    clauses[-1].append(atom)
+                    pending_or = False
+                else:
+                    clauses.append([atom])
+                    pending_or = False
+                positive_raw_parts.append(stripped_inner)
+            continue
+
+        # Unquoted token up to next whitespace or double-quote character
+        start = i
+        while i < n and not query[i].isspace() and query[i] not in DOUBLE_QUOTE_CHARS:
+            i += 1
+        raw_tok = query[start:i]
+        if not raw_tok:
+            continue
+
+        if not negated:
+            if raw_tok in ("OR", "or") or raw_tok.lower() == "or":
+                if clauses:
+                    pending_or = True
+                continue
+            if raw_tok.lower() == "and":
+                if raw_tok == "AND":
+                    explicit_and = True
+                pending_or = False
+                continue
+
+        tok_terms = tokenize_query(raw_tok)
+        if not tok_terms:
+            continue
+
+        if negated:
+            for t in tok_terms:
+                if t not in excluded_terms:
+                    excluded_terms.append(t)
+        else:
+            positive_raw_parts.append(raw_tok)
+            for idx_t, t in enumerate(tok_terms):
+                atom = {"kind": "term", "term": t}
+                if idx_t == 0 and pending_or and clauses:
+                    clauses[-1].append(atom)
+                    pending_or = False
+                else:
+                    clauses.append([atom])
+                    pending_or = False
+
+    return {
+        "clauses": clauses,
+        "excluded_terms": excluded_terms,
+        "excluded_phrases": excluded_phrases,
+        "explicit_and": explicit_and,
+        "has_quoted_phrase": has_quoted_phrase,
+        "positive_phrase": clean_whitespace(" ".join(positive_raw_parts)).lower(),
+    }
+
+
 def score_index(
-    core: dict[str, Any],
+    index_or_shards: dict[str, Any] | list[dict[str, Any]] | tuple[dict[str, Any], ...],
     query: str,
     section: str | None = None,
     limit: int = 20,
-) -> list[dict[str, Any]]:
-    """Reference BM25F query scorer matching assets/js/search.js for tests and CLI checks."""
-    terms = tokenize_query(query)
-    if not terms:
-        return []
+    return_meta: bool = False,
+) -> Any:
+    """Reference BM25F query scorer matching assets/js/search.js across single or multiple shards.
 
-    params = core["params"]
+    Uses global N = total_docs, global df across loaded shards, per-shard doc._avgdl,
+    and supports AND-by-default (with graceful partial-match fallback on unquoted multi-word
+    queries), OR disjunctions, "exact phrases", and -word / -"phrase" exclusions.
+    """
+    parsed = parse_search_query(query)
+    clauses: list[list[dict[str, Any]]] = parsed["clauses"]
+    meta_out = {
+        "partial_fallback": False,
+        "explicit_and": parsed["explicit_and"],
+        "has_quoted_phrase": parsed["has_quoted_phrase"],
+        "clause_count": len(clauses),
+    }
+
+    def _finish(items: list[dict[str, Any]]) -> Any:
+        return (items, meta_out) if return_meta else items
+
+    if not clauses:
+        return _finish([])
+
+    if isinstance(index_or_shards, dict):
+        shards = [index_or_shards]
+    else:
+        shards = [s for s in index_or_shards if s]
+    if not shards:
+        return _finish([])
+
+    params = shards[0]["params"]
     k1 = params["k1"]
     b_map = params["b"]
     w_map = params["w"]
-    avgdl = params["avgdl"]
-    n_docs = params["N"]
-    docs = core["docs"]
-    inv = core["inv"]
-    vocab = list(inv.keys())
+    default_avgdl = params["avgdl"]
 
-    # Accumulate best score per query term per doc
-    doc_scores: dict[int, float] = {}
-    doc_matched_terms: dict[int, int] = {}
+    if len(shards) == 1 and not any("_avgdl" in d for d in shards[0].get("docs", [])):
+        docs = shards[0]["docs"]
+        doc_avgdls = [default_avgdl] * len(docs)
+        inv = shards[0]["inv"]
+        n_docs = len(docs) if docs else params["N"]
+    else:
+        docs = []
+        doc_avgdls = []
+        inv = {}
+        for shard in shards:
+            offset = len(docs)
+            shard_avgdl = (shard.get("params") or {}).get("avgdl") or default_avgdl
+            for doc in shard.get("docs", []):
+                docs.append(doc)
+                doc_avgdls.append(doc.get("_avgdl") or shard_avgdl)
+            for tok, postings in shard.get("inv", {}).items():
+                if offset:
+                    rebased = [[p[0] + offset, p[1], p[2], p[3], p[4]] for p in postings]
+                else:
+                    rebased = list(postings)
+                inv.setdefault(tok, []).extend(rebased)
+        n_docs = len(docs)
 
-    for term in terms:
+    if n_docs <= 0:
+        return _finish([])
+    vocab = sorted(inv.keys()) if len(shards) > 1 else list(inv.keys())
+
+    # Lazily cached normalized (title, presenter, body) per doc for phrase regex checks
+    norm_doc_fields: dict[int, tuple[str, str, str]] = {}
+
+    def _get_norm_fields(doc_id: int) -> tuple[str, str, str]:
+        cached = norm_doc_fields.get(doc_id)
+        if cached is None:
+            d = docs[doc_id]
+            cached = (
+                _normalize_for_phrase_match(d.get("t", "")),
+                _normalize_for_phrase_match(d.get("p", "")),
+                _normalize_for_phrase_match(d.get("x", "")),
+            )
+            norm_doc_fields[doc_id] = cached
+        return cached
+
+    def _doc_matches_phrase(doc_id: int, phrase_re: re.Pattern[str]) -> tuple[bool, bool]:
+        nt, np, nx = _get_norm_fields(doc_id)
+        if phrase_re.search(nt):
+            return True, True
+        if (np and phrase_re.search(np)) or phrase_re.search(nx):
+            return True, False
+        return False, False
+
+    # Build excluded doc ID set (exact term postings + exact phrase boundary matches)
+    excluded_doc_ids: set[int] = set()
+    for ex_term in parsed["excluded_terms"]:
+        if ex_term in inv:
+            for posting in inv[ex_term]:
+                excluded_doc_ids.add(posting[0])
+        elif "-" in ex_term:
+            joined_ex = ex_term.replace("-", "")
+            if joined_ex in inv:
+                for posting in inv[joined_ex]:
+                    excluded_doc_ids.add(posting[0])
+
+    for ex_phrase_re in parsed["excluded_phrases"]:
+        for doc_id, doc in enumerate(docs):
+            if doc_id in excluded_doc_ids or (section and doc["s"] != section):
+                continue
+            matched_ex, _ = _doc_matches_phrase(doc_id, ex_phrase_re)
+            if matched_ex:
+                excluded_doc_ids.add(doc_id)
+
+    def _bm25f_posting(doc_id: int, tf_t: int, tf_h: int, tf_m: int, tf_b: int, idf: float, alpha: float = 1.0) -> float:
+        doc = docs[doc_id]
+        avgdl = doc_avgdls[doc_id]
+        lt, lh, lm, lb = doc["l"]
+        tf_norm = 0.0
+        if tf_t:
+            tf_norm += w_map["t"] * tf_t / (1.0 - b_map["t"] + b_map["t"] * lt / avgdl["t"])
+        if tf_h:
+            tf_norm += w_map["h"] * tf_h / (1.0 - b_map["h"] + b_map["h"] * lh / avgdl["h"])
+        if tf_m:
+            tf_norm += w_map["m"] * tf_m / (1.0 - b_map["m"] + b_map["m"] * lm / avgdl["m"])
+        if tf_b:
+            tf_norm += w_map["b"] * tf_b / (1.0 - b_map["b"] + b_map["b"] * lb / avgdl["b"])
+        return alpha * idf * (tf_norm * (k1 + 1.0)) / (tf_norm + k1)
+
+    def _score_term_atom(term: str) -> dict[int, float]:
         matched_tokens: list[tuple[str, float]] = []
         if term in inv:
             matched_tokens.append((term, 1.0))
 
-        # Prefix expansion for terms >= 2 chars (skip pure exact-only when very long? No, prefix always helps)
         if len(term) >= 2:
             for tok in vocab:
                 if tok != term and tok.startswith(term):
                     matched_tokens.append((tok, 0.75))
 
-        # For callsigns with slash suffix (e.g. n6nfi/r), also match base callsign
-        # so Python score_index matches assets/js/search.js behavior.
         if "/" in term:
             base = term.split("/", 1)[0]
             if base in inv and base != term:
                 matched_tokens.append((base, 0.9))
 
-        # Fallback for hyphenated query if no exact match
         if not matched_tokens and "-" in term:
             joined = term.replace("-", "")
             if joined in inv:
                 matched_tokens.append((joined, 0.9))
 
-        # 1-edit fuzzy match ONLY for all-alpha terms >= 5 chars when no exact match exists
+        # 1-edit fuzzy match ONLY for unquoted all-alpha terms >= 5 chars when no exact match exists
         if term not in inv and re.fullmatch(r"[a-z]{5,}", term):
             for tok in vocab:
                 if tok[0] == term[0] and re.fullmatch(r"[a-z]{4,}", tok) and damerau_levenshtein_is_one(term, tok):
@@ -952,44 +1421,122 @@ def score_index(
             df = len(postings)
             idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
             for doc_id, tf_t, tf_h, tf_m, tf_b in postings:
+                if doc_id in excluded_doc_ids:
+                    continue
                 doc = docs[doc_id]
                 if section and doc["s"] != section:
                     continue
-                lt, lh, lm, lb = doc["l"]
-                tf_norm = 0.0
-                if tf_t:
-                    tf_norm += w_map["t"] * tf_t / (1.0 - b_map["t"] + b_map["t"] * lt / avgdl["t"])
-                if tf_h:
-                    tf_norm += w_map["h"] * tf_h / (1.0 - b_map["h"] + b_map["h"] * lh / avgdl["h"])
-                if tf_m:
-                    tf_norm += w_map["m"] * tf_m / (1.0 - b_map["m"] + b_map["m"] * lm / avgdl["m"])
-                if tf_b:
-                    tf_norm += w_map["b"] * tf_b / (1.0 - b_map["b"] + b_map["b"] * lb / avgdl["b"])
-                s = alpha * idf * (tf_norm * (k1 + 1.0)) / (tf_norm + k1)
+                s = _bm25f_posting(doc_id, tf_t, tf_h, tf_m, tf_b, idf, alpha)
                 if s > best_for_term.get(doc_id, 0.0):
                     best_for_term[doc_id] = s
+        return best_for_term
 
-        for doc_id, s in best_for_term.items():
-            doc_scores[doc_id] = doc_scores.get(doc_id, 0.0) + s
-            doc_matched_terms[doc_id] = doc_matched_terms.get(doc_id, 0) + 1
+    def _score_phrase_atom(atom: dict[str, Any]) -> dict[int, float]:
+        phrase_re: re.Pattern[str] = atom["regex"]
+        phrase_terms: list[str] = atom["terms"]
+
+        # Pre-compute exact BM25F scores per doc for indexed terms in the phrase (never fuzzy!)
+        term_doc_scores: list[dict[int, float]] = []
+        candidate_sets: list[set[int]] = []
+        all_terms_in_inv = bool(phrase_terms)
+        for pt in phrase_terms:
+            lookup_toks = [pt]
+            if pt not in inv and "-" in pt:
+                joined_pt = pt.replace("-", "")
+                if joined_pt in inv:
+                    lookup_toks = [joined_pt]
+                else:
+                    parts = [p for p in pt.split("-") if p in inv]
+                    lookup_toks = parts if parts else []
+            if not lookup_toks or any(ltok not in inv for ltok in lookup_toks):
+                all_terms_in_inv = False
+                continue
+            for ltok in lookup_toks:
+                postings = inv[ltok]
+                df = len(postings)
+                idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+                per_doc: dict[int, float] = {}
+                cset: set[int] = set()
+                for doc_id, tf_t, tf_h, tf_m, tf_b in postings:
+                    if doc_id in excluded_doc_ids:
+                        continue
+                    if section and docs[doc_id]["s"] != section:
+                        continue
+                    cset.add(doc_id)
+                    per_doc[doc_id] = _bm25f_posting(doc_id, tf_t, tf_h, tf_m, tf_b, idf, 1.0)
+                term_doc_scores.append(per_doc)
+                candidate_sets.append(cset)
+
+        if all_terms_in_inv and candidate_sets:
+            candidates = set.intersection(*candidate_sets)
+        else:
+            candidates = {
+                doc_id
+                for doc_id, d in enumerate(docs)
+                if doc_id not in excluded_doc_ids and (not section or d["s"] == section)
+            }
+
+        phrase_scores: dict[int, float] = {}
+        for doc_id in candidates:
+            matched, in_title = _doc_matches_phrase(doc_id, phrase_re)
+            if not matched:
+                continue
+            base = sum(td.get(doc_id, 0.0) for td in term_doc_scores)
+            if base <= 0.0:
+                base = 1.0
+            phrase_scores[doc_id] = base * (1.15 if in_title else 1.08)
+        return phrase_scores
+
+    # Evaluate each top-level conjunctive clause (summing matched branches inside OR clauses)
+    doc_scores: dict[int, float] = {}
+    doc_matched_clauses: dict[int, int] = {}
+
+    for clause in clauses:
+        clause_doc_scores: dict[int, float] = {}
+        for atom in clause:
+            atom_scores = (
+                _score_phrase_atom(atom)
+                if atom["kind"] == "phrase"
+                else _score_term_atom(atom["term"])
+            )
+            for doc_id, s in atom_scores.items():
+                clause_doc_scores[doc_id] = clause_doc_scores.get(doc_id, 0.0) + s
+
+        for doc_id, cs in clause_doc_scores.items():
+            doc_scores[doc_id] = doc_scores.get(doc_id, 0.0) + cs
+            doc_matched_clauses[doc_id] = doc_matched_clauses.get(doc_id, 0) + 1
+
+    num_clauses = len(clauses)
+    strict_doc_ids = [doc_id for doc_id, cnt in doc_matched_clauses.items() if cnt >= num_clauses]
 
     results: list[tuple[float, str, str, dict[str, Any]]] = []
-    raw_query_lower = clean_whitespace(query).lower()
-    for doc_id, base_score in doc_scores.items():
-        doc = docs[doc_id]
-        score = base_score
-        if len(terms) > 1:
-            coverage = doc_matched_terms[doc_id] / len(terms)
-            if coverage >= 1.0:
+    positive_phrase_lower = parsed["positive_phrase"]
+
+    if strict_doc_ids:
+        for doc_id in strict_doc_ids:
+            doc = docs[doc_id]
+            score = doc_scores[doc_id]
+            if num_clauses > 1:
                 score *= 1.25
-                if raw_query_lower in doc["t"].lower():
-                    score *= 1.15
-                elif raw_query_lower in doc["x"].lower():
-                    score *= 1.08
-            else:
-                score *= 0.6 + 0.4 * coverage
-        score *= doc["b"]
-        results.append((score, doc["d"], doc["t"], doc))
+                if not parsed["has_quoted_phrase"] and positive_phrase_lower:
+                    if positive_phrase_lower in doc["t"].lower():
+                        score *= 1.15
+                    elif positive_phrase_lower in doc["x"].lower():
+                        score *= 1.08
+            score *= doc["b"]
+            results.append((score, doc["d"], doc["t"], doc))
+    elif num_clauses > 1 and not parsed["explicit_and"] and not parsed["has_quoted_phrase"]:
+        partial_ids = [doc_id for doc_id, cnt in doc_matched_clauses.items() if 1 <= cnt < num_clauses]
+        if not partial_ids:
+            return _finish([])
+        meta_out["partial_fallback"] = True
+        for doc_id in partial_ids:
+            doc = docs[doc_id]
+            share = doc_matched_clauses[doc_id] / num_clauses
+            score = doc_scores[doc_id] * (0.6 + 0.4 * share) * doc["b"]
+            results.append((score, doc["d"], doc["t"], doc))
+    else:
+        return _finish([])
 
     # Sort descending by score, then descending by date (dated before undated), then ascending by title
     results.sort(
@@ -1000,7 +1547,7 @@ def score_index(
             item[2],
         )
     )
-    return [{"score": round(r[0], 4), **r[3]} for r in results[:limit]]
+    return _finish([{"score": round(r[0], 4), **r[3]} for r in results[:limit]])
 
 
 def main() -> None:
@@ -1024,17 +1571,40 @@ def main() -> None:
         "--output-dir",
         type=Path,
         default=None,
-        help="Output directory for manifest.json and core.json (default: <site-dir>/assets/data/search).",
+        help="Output directory for manifest.json and index shards (default: <site-dir>/assets/data/search).",
+    )
+    parser.add_argument(
+        "--paaragraphs-dir",
+        type=Path,
+        default=None,
+        help="Path to PAARAgraphs JSONL corpus directory (default: <repo-root>/_data/paaragraphs).",
+    )
+    parser.add_argument(
+        "--newsletters-file",
+        type=Path,
+        default=None,
+        help="Path to newsletters.json metadata (default: <repo-root>/_data/newsletters.json).",
     )
     args = parser.parse_args()
 
     out_dir = args.output_dir or (args.site_dir / "assets" / "data" / "search")
-    _, core = build_index(args.site_dir, args.repo_root, out_dir)
-    core_bytes = (out_dir / "core.json").stat().st_size
-    print(
-        f"Built search index: {core['params']['N']} docs, "
-        f"{len(core['inv'])} tokens, {core_bytes / 1024:.1f} KB -> {out_dir}"
+    pg_dir = args.paaragraphs_dir if args.paaragraphs_dir is not None else (args.repo_root / "_data" / "paaragraphs")
+    manifest, core = build_index(
+        args.site_dir,
+        args.repo_root,
+        out_dir,
+        paaragraphs_dir=pg_dir,
+        newsletters_file=args.newsletters_file,
     )
+    shard_summaries: list[str] = []
+    for entry in manifest["shards"]:
+        shard_path = out_dir / entry["url"]
+        shard_data = core if entry["id"] == "core" else json.loads(shard_path.read_text(encoding="utf-8"))
+        shard_summaries.append(
+            f"{entry['url']}: {shard_data['params']['N']} docs, "
+            f"{len(shard_data['inv'])} tokens, {shard_path.stat().st_size / 1024:.1f} KB"
+        )
+    print(f"Built search index -> {out_dir} ({'; '.join(shard_summaries)})")
 
 
 if __name__ == "__main__":

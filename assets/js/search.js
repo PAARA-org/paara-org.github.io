@@ -140,10 +140,13 @@
     return tokens;
   }
 
-  // Turns a query into term groups. Each group is one thing the user asked
-  // for; its alternatives are equivalent spellings (W6REK-R / w6rekr,
-  // 145.230 / 145.23) and the best-scoring one counts.
-  function parseQuery(query) {
+  function escapeRegExp(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // Extracts term groups from a single raw unquoted token/chunk. Each group's
+  // alternatives are equivalent spellings (W6REK-R / w6rekr, 145.230 / 145.23).
+  function extractTermGroups(rawText, exactOnly) {
     var groups = [];
     var seen = Object.create(null);
 
@@ -161,7 +164,13 @@
         return;
       }
       seen[key] = true;
-      groups.push({ key: key, alts: clean, weights: weights, parts: parts || null });
+      groups.push({
+        key: key,
+        alts: clean,
+        weights: weights,
+        parts: parts || null,
+        exactOnly: !!exactOnly
+      });
     }
 
     function addRaw(raw) {
@@ -169,7 +178,11 @@
         var pieces = raw.split("/");
         // Call signs with a portable or repeater suffix (N6NFI/R, KN6YUH/P).
         if (CALLSIGN_SLASH_RE.test(raw)) {
-          pushGroup(raw, [raw, pieces[0]], null, [1, CALLSIGN_BASE_WEIGHT]);
+          if (exactOnly) {
+            pushGroup(raw, [raw], null, [1]);
+          } else {
+            pushGroup(raw, [raw, pieces[0]], null, [1, CALLSIGN_BASE_WEIGHT]);
+          }
         } else {
           pieces.forEach(function (piece) { if (piece) { addRaw(piece); } });
         }
@@ -194,8 +207,196 @@
       pushGroup(raw, [raw]);
     }
 
-    (normalizeText(query).match(RAW_TOKEN_RE) || []).forEach(addRaw);
+    (normalizeText(rawText).match(RAW_TOKEN_RE) || []).forEach(addRaw);
     return groups;
+  }
+
+  function buildPhraseSpec(rawPhrase) {
+    var words = normalizeText(rawPhrase).match(/[a-z0-9]+/g) || [];
+    if (!words.length) {
+      return null;
+    }
+    var wordPattern = words.map(function (w) {
+      return escapeRegExp(w) + "(?:['\\u2019]s)?";
+    }).join("[^A-Za-z0-9]+");
+    return {
+      raw: rawPhrase,
+      words: words,
+      normRegex: new RegExp("(^|[^a-z0-9])" + words.map(escapeRegExp).join("[^a-z0-9]+") + "(?=$|[^a-z0-9])"),
+      displayPattern: "(^|[^A-Za-z0-9])(" + wordPattern + ")(?=$|[^A-Za-z0-9])",
+      groups: extractTermGroups(rawPhrase, true)
+    };
+  }
+
+  function phraseMatchesDoc(doc, normRegex) {
+    return normRegex.test(doc.lt) ||
+      (doc.lp && normRegex.test(doc.lp)) ||
+      normRegex.test(doc.lx);
+  }
+
+  // Parses query syntax: "exact phrase", -exclude / -"excluded phrase",
+  // standalone OR / AND, and default AND conjunction across clauses.
+  function parseBooleanQuery(query) {
+    var s = String(query || "");
+    var len = s.length;
+    var pos = 0;
+    var lexemes = [];
+    var explicitAnd = false;
+    var hasQuotedPhrase = false;
+
+    while (pos < len) {
+      while (pos < len && /\s/.test(s.charAt(pos))) {
+        pos++;
+      }
+      if (pos >= len) {
+        break;
+      }
+      var atBoundary = pos === 0 || /\s/.test(s.charAt(pos - 1));
+      var negated = false;
+      if (atBoundary && s.charAt(pos) === "-" && pos + 1 < len &&
+          /[A-Za-z0-9"\u201c\u201d]/.test(s.charAt(pos + 1))) {
+        negated = true;
+        pos++;
+      }
+      var ch = s.charAt(pos);
+      if (ch === "\"" || ch === "\u201c" || ch === "\u201d") {
+        pos++;
+        var startQ = pos;
+        var closed = false;
+        while (pos < len) {
+          var c = s.charAt(pos);
+          if (c === "\"" || c === "\u201d" || c === "\u201c") {
+            closed = true;
+            pos++;
+            break;
+          }
+          pos++;
+        }
+        var inner = s.slice(startQ, closed ? pos - 1 : pos);
+        var trimmedInner = inner.replace(/\s+/g, " ").trim();
+        if (!closed && trimmedInner.length < 2) {
+          if (trimmedInner && !negated) {
+            lexemes.push({ type: "term", raw: trimmedInner, negated: false });
+          }
+          continue;
+        }
+        if (trimmedInner) {
+          hasQuotedPhrase = true;
+          lexemes.push({ type: "phrase", raw: trimmedInner, negated: negated });
+        }
+        continue;
+      }
+      var startT = pos;
+      while (pos < len && !/\s/.test(s.charAt(pos)) &&
+             s.charAt(pos) !== "\"" && s.charAt(pos) !== "\u201c" && s.charAt(pos) !== "\u201d") {
+        pos++;
+      }
+      var chunk = s.slice(startT, pos);
+      if (!chunk) {
+        pos++;
+        continue;
+      }
+      if (!negated && chunk.toLowerCase() === "or") {
+        lexemes.push({ type: "or" });
+        continue;
+      }
+      if (!negated && chunk.toLowerCase() === "and") {
+        if (chunk === "AND") {
+          explicitAnd = true;
+        }
+        lexemes.push({ type: "and" });
+        continue;
+      }
+      lexemes.push({ type: "term", raw: chunk, negated: negated });
+    }
+
+    var clauses = [];
+    var excludeTerms = [];
+    var excludePhrases = [];
+    var positivePhrases = [];
+    var positiveGroups = [];
+    var seenStandalone = Object.create(null);
+    var wantOr = false;
+
+    for (var i = 0; i < lexemes.length; i++) {
+      var lex = lexemes[i];
+      if (lex.type === "or") {
+        if (clauses.length > 0) {
+          wantOr = true;
+        }
+        continue;
+      }
+      if (lex.type === "and") {
+        wantOr = false;
+        continue;
+      }
+      if (lex.type === "phrase") {
+        var pSpec = buildPhraseSpec(lex.raw);
+        if (!pSpec) {
+          continue;
+        }
+        if (lex.negated) {
+          excludePhrases.push(pSpec);
+          continue;
+        }
+        positivePhrases.push(pSpec);
+        var pBranch = { kind: "phrase", phrase: pSpec };
+        if (wantOr && clauses.length > 0) {
+          clauses[clauses.length - 1].branches.push(pBranch);
+          wantOr = false;
+        } else {
+          clauses.push({ branches: [pBranch] });
+        }
+        continue;
+      }
+      // lex.type === "term"
+      if (lex.negated) {
+        var exGroups = extractTermGroups(lex.raw, true);
+        for (var e = 0; e < exGroups.length; e++) {
+          excludeTerms.push(exGroups[e]);
+        }
+        continue;
+      }
+      var tGroups = extractTermGroups(lex.raw, false);
+      if (!tGroups.length) {
+        continue;
+      }
+      // Check if next lexeme is "or": if so, do not skip as duplicate standalone
+      var nextIsOr = i + 1 < lexemes.length && lexemes[i + 1].type === "or";
+      for (var g = 0; g < tGroups.length; g++) {
+        var grp = tGroups[g];
+        positiveGroups.push(grp);
+        var gBranch = { kind: "group", group: grp };
+        if (g === 0 && wantOr && clauses.length > 0) {
+          var prevBranches = clauses[clauses.length - 1].branches;
+          var dupInOr = prevBranches.some(function (b) {
+            return b.kind === "group" && b.group.key === grp.key;
+          });
+          if (!dupInOr) {
+            prevBranches.push(gBranch);
+          }
+          wantOr = false;
+        } else {
+          if (!nextIsOr && seenStandalone[grp.key]) {
+            continue;
+          }
+          if (!nextIsOr) {
+            seenStandalone[grp.key] = true;
+          }
+          clauses.push({ branches: [gBranch] });
+        }
+      }
+    }
+
+    return {
+      clauses: clauses,
+      excludeTerms: excludeTerms,
+      excludePhrases: excludePhrases,
+      positivePhrases: positivePhrases,
+      positiveGroups: positiveGroups,
+      explicitAnd: explicitAnd,
+      hasQuotedPhrase: hasQuotedPhrase
+    };
   }
 
   // True when a and b differ by one insertion, deletion, substitution or
@@ -230,6 +431,7 @@
   // Index loading (one fetch per manifest URL, shared by every widget)
 
   var indexCache = Object.create(null);
+  var indexListeners = Object.create(null);
 
   function fetchJson(url) {
     return window.fetch(url, { credentials: "same-origin" }).then(function (response) {
@@ -240,16 +442,28 @@
     });
   }
 
-  function buildIndex(manifest, shards) {
+  function cloneDoc(doc, avgdl) {
+    var copy = {};
+    var keys = Object.keys(doc);
+    for (var i = 0; i < keys.length; i++) {
+      copy[keys[i]] = doc[keys[i]];
+    }
+    copy.lt = normalizeText(doc.t || "");
+    copy.lp = normalizeText(doc.p || "");
+    copy.lx = normalizeText(doc.x || "");
+    copy._avgdl = avgdl;
+    return copy;
+  }
+
+  function buildIndex(manifest, shards, deferredPending) {
     var docs = [];
     var inv = Object.create(null);
-    var params = shards[0].params || {};
+    var params = (shards[0] && shards[0].params) || {};
     shards.forEach(function (shard) {
       var offset = docs.length;
+      var shardAvgdl = (shard.params && shard.params.avgdl) || params.avgdl;
       (shard.docs || []).forEach(function (doc) {
-        doc.lt = String(doc.t || "").toLowerCase();
-        doc.lx = String(doc.x || "").toLowerCase();
-        docs.push(doc);
+        docs.push(cloneDoc(doc, shardAvgdl));
       });
       var shardInv = shard.inv || {};
       Object.keys(shardInv).forEach(function (tok) {
@@ -269,26 +483,78 @@
       inv: inv,
       terms: Object.keys(inv).sort(),
       params: params,
-      N: params.N || docs.length,
+      N: docs.length,
       sections: manifest.sections || [],
-      sectionLabels: sectionLabels
+      sectionLabels: sectionLabels,
+      deferredPending: !!deferredPending
     };
+  }
+
+  function onIndexUpdate(manifestUrl, listener) {
+    var key = manifestUrl.href;
+    if (!indexListeners[key]) {
+      indexListeners[key] = [];
+    }
+    if (indexListeners[key].indexOf(listener) === -1) {
+      indexListeners[key].push(listener);
+    }
+  }
+
+  function notifyIndexUpdate(key, updatedIndex) {
+    var list = indexListeners[key];
+    if (!list) {
+      return;
+    }
+    for (var i = 0; i < list.length; i++) {
+      list[i](updatedIndex);
+    }
   }
 
   function loadIndex(manifestUrl) {
     var key = manifestUrl.href;
     if (!indexCache[key]) {
       indexCache[key] = fetchJson(key).then(function (manifest) {
-        var shards = (manifest.shards || []).filter(function (shard) {
+        var allShards = manifest.shards || [];
+        var fullShards = allShards.filter(function (shard) {
           return !shard.kind || shard.kind === "full";
         });
-        if (!shards.length) {
+        var deferredShards = allShards.filter(function (shard) {
+          return shard.kind === "deferred";
+        });
+        if (!fullShards.length) {
           throw new Error("Search manifest lists no index shards");
         }
-        return Promise.all(shards.map(function (shard) {
+        return Promise.all(fullShards.map(function (shard) {
           return fetchJson(new URL(shard.url, manifestUrl).href);
-        })).then(function (parts) {
-          return buildIndex(manifest, parts);
+        })).then(function (fullParts) {
+          var initialIndex = buildIndex(manifest, fullParts, deferredShards.length > 0);
+          if (deferredShards.length) {
+            var loadedDeferred = [];
+            var loadNextDeferred = function (idx) {
+              if (idx >= deferredShards.length) {
+                return;
+              }
+              var isLast = idx === deferredShards.length - 1;
+              var shardUrl = new URL(deferredShards[idx].url, manifestUrl).href;
+              fetchJson(shardUrl).then(function (part) {
+                loadedDeferred.push(part);
+                var updated = buildIndex(manifest, fullParts.concat(loadedDeferred), !isLast);
+                indexCache[key] = Promise.resolve(updated);
+                notifyIndexUpdate(key, updated);
+                loadNextDeferred(idx + 1);
+              }, function () {
+                if (isLast) {
+                  var settled = buildIndex(manifest, fullParts.concat(loadedDeferred), false);
+                  indexCache[key] = Promise.resolve(settled);
+                  notifyIndexUpdate(key, settled);
+                } else {
+                  loadNextDeferred(idx + 1);
+                }
+              });
+            };
+            loadNextDeferred(0);
+          }
+          return initialIndex;
         });
       });
       // Let a later attempt retry after a network failure.
@@ -365,6 +631,9 @@
         exact = true;
       }
     });
+    if (group.exactOnly) {
+      return any ? weights : null;
+    }
     group.alts.forEach(function (alt) {
       if (alt.length >= 2) {
         prefixTerms(index, alt).forEach(function (term) {
@@ -372,7 +641,7 @@
         });
       }
     });
-    // Typo tolerance for plain words only; never for call signs or numbers.
+    // Typo tolerance for plain words only; never for call signs, numbers or quotes.
     if (!exact && FUZZY_QUERY_RE.test(group.key)) {
       fuzzyTerms(index, group.key).forEach(function (term) { add(term, FUZZY_WEIGHT); });
     }
@@ -381,6 +650,7 @@
 
   function bm25f(index, posting, doc, termIdf) {
     var p = index.params;
+    var docAvgdl = doc._avgdl || p.avgdl;
     var tf = 0;
     for (var f = 0; f < FIELDS.length; f++) {
       var raw = posting[f + 1];
@@ -388,7 +658,7 @@
         continue;
       }
       var key = FIELDS[f];
-      var avg = (p.avgdl && p.avgdl[key]) || 1;
+      var avg = (docAvgdl && docAvgdl[key]) || 1;
       var len = doc.l ? doc.l[f] : avg;
       var b = p.b && typeof p.b[key] === "number" ? p.b[key] : 0.75;
       var weight = p.w && typeof p.w[key] === "number" ? p.w[key] : 1;
@@ -399,117 +669,333 @@
     return termIdf * tf * (k1 + 1) / (k1 + tf);
   }
 
-  // Returns { hits: [{doc, score}], matched: {indexTerm: groupNumber} }.
-  function search(index, query) {
-    var resolved = [];
-    var matched = Object.create(null);
-
-    parseQuery(query).forEach(function (group) {
-      var weights = resolveGroup(index, group);
-      if (!weights && group.parts && group.parts.length) {
-        // A hyphenated term that isn't in the index as a whole: look for its parts.
-        group.parts.forEach(function (part) {
-          var partWeights = resolveGroup(index, { key: part, alts: [part], weights: [1] });
-          if (partWeights) {
-            resolved.push(partWeights);
-          }
-        });
+  function scoreWeightsMap(index, weights, excludedDocs) {
+    var best = Object.create(null);
+    var terms = [];
+    Object.keys(weights).forEach(function (term) {
+      var list = index.inv[term];
+      if (!list) {
         return;
       }
-      if (weights) {
-        resolved.push(weights);
+      var df = list.length;
+      var termIdf = Math.log(1 + (index.N - df + 0.5) / (df + 0.5));
+      terms.push(term);
+      for (var i = 0; i < list.length; i++) {
+        var posting = list[i];
+        var docId = posting[0];
+        if (excludedDocs[docId]) {
+          continue;
+        }
+        var doc = index.docs[docId];
+        if (!doc) {
+          continue;
+        }
+        var s = weights[term] * bm25f(index, posting, doc, termIdf);
+        if (!best[docId] || best[docId] < s) {
+          best[docId] = s;
+        }
       }
     });
+    return { scores: best, terms: terms };
+  }
 
-    var scores = Object.create(null);
-    var coverage = Object.create(null);
-    resolved.forEach(function (weights, groupIndex) {
-      var best = Object.create(null);
-      Object.keys(weights).forEach(function (term) {
-        var list = index.inv[term];
-        var df = list.length;
-        var termIdf = Math.log(1 + (index.N - df + 0.5) / (df + 0.5));
-        matched[term] = groupIndex;
-        for (var i = 0; i < list.length; i++) {
-          var posting = list[i];
-          var doc = index.docs[posting[0]];
-          if (!doc) {
-            continue;
-          }
-          var s = weights[term] * bm25f(index, posting, doc, termIdf);
-          if (!best[posting[0]] || best[posting[0]] < s) {
-            best[posting[0]] = s;
+  function buildExcludedDocs(index, parsed) {
+    var excluded = Object.create(null);
+    var fallbackPhrases = parsed.excludePhrases.slice();
+
+    parsed.excludeTerms.forEach(function (exGroup) {
+      var foundInInv = false;
+      exGroup.alts.forEach(function (alt) {
+        var list = index.inv[alt];
+        if (list) {
+          foundInInv = true;
+          for (var i = 0; i < list.length; i++) {
+            excluded[list[i][0]] = true;
           }
         }
       });
-      Object.keys(best).forEach(function (docId) {
-        scores[docId] = (scores[docId] || 0) + best[docId];
+      if (!foundInInv && exGroup.parts && exGroup.parts.length >= 2) {
+        var compoundSpec = buildPhraseSpec(exGroup.parts.join(" "));
+        if (compoundSpec) {
+          fallbackPhrases.push(compoundSpec);
+        }
+      }
+    });
+
+    if (fallbackPhrases.length) {
+      for (var docId = 0; docId < index.docs.length; docId++) {
+        if (excluded[docId]) {
+          continue;
+        }
+        var doc = index.docs[docId];
+        for (var p = 0; p < fallbackPhrases.length; p++) {
+          if (phraseMatchesDoc(doc, fallbackPhrases[p].normRegex)) {
+            excluded[docId] = true;
+            break;
+          }
+        }
+      }
+    }
+    return excluded;
+  }
+
+  function evalBranch(index, branch, excludedDocs) {
+    if (branch.kind === "group") {
+      var grp = branch.group;
+      var weights = resolveGroup(index, grp);
+      if (weights) {
+        return scoreWeightsMap(index, weights, excludedDocs);
+      }
+      if (grp.parts && grp.parts.length) {
+        // Hyphenated term not in index as a compound: require all its parts.
+        var partMaps = [];
+        var allTerms = [];
+        for (var p = 0; p < grp.parts.length; p++) {
+          var pw = resolveGroup(index, { key: grp.parts[p], alts: [grp.parts[p]], weights: [1] });
+          if (!pw) {
+            return { scores: Object.create(null), terms: [] };
+          }
+          var scored = scoreWeightsMap(index, pw, excludedDocs);
+          partMaps.push(scored.scores);
+          allTerms = allTerms.concat(scored.terms);
+        }
+        var combined = Object.create(null);
+        Object.keys(partMaps[0]).forEach(function (docId) {
+          var sum = partMaps[0][docId];
+          for (var k = 1; k < partMaps.length; k++) {
+            if (!partMaps[k][docId]) {
+              return;
+            }
+            sum += partMaps[k][docId];
+          }
+          combined[docId] = sum;
+        });
+        return { scores: combined, terms: allTerms };
+      }
+      return { scores: Object.create(null), terms: [] };
+    }
+
+    // branch.kind === "phrase"
+    var pSpec = branch.phrase;
+    var pGroups = pSpec.groups;
+    var phraseScores = Object.create(null);
+    if (!pGroups.length) {
+      for (var d = 0; d < index.docs.length; d++) {
+        if (!excludedDocs[d] && phraseMatchesDoc(index.docs[d], pSpec.normRegex)) {
+          phraseScores[d] = pSpec.normRegex.test(index.docs[d].lt) ? 2.0 : 1.0;
+        }
+      }
+      return { scores: phraseScores, terms: [], phrase: pSpec };
+    }
+
+    var groupResults = [];
+    for (var i = 0; i < pGroups.length; i++) {
+      var gw = resolveGroup(index, pGroups[i]);
+      if (!gw) {
+        return { scores: Object.create(null), terms: [], phrase: pSpec };
+      }
+      groupResults.push(scoreWeightsMap(index, gw, excludedDocs));
+    }
+
+    Object.keys(groupResults[0].scores).forEach(function (docId) {
+      var sum = groupResults[0].scores[docId];
+      for (var k = 1; k < groupResults.length; k++) {
+        if (!groupResults[k].scores[docId]) {
+          return;
+        }
+        sum += groupResults[k].scores[docId];
+      }
+      var doc = index.docs[docId];
+      if (!doc || !phraseMatchesDoc(doc, pSpec.normRegex)) {
+        return;
+      }
+      if (pSpec.words.length > 1) {
+        sum *= 1.25;
+        if (pSpec.normRegex.test(doc.lt)) {
+          sum *= 1.15;
+        } else if (pSpec.normRegex.test(doc.lx)) {
+          sum *= 1.08;
+        }
+      }
+      phraseScores[docId] = sum;
+    });
+
+    return { scores: phraseScores, terms: [], phrase: pSpec };
+  }
+
+  // Returns { hits: [{doc, score}], matched: {indexTerm: groupNumber}, partialFallback: boolean }.
+  function search(index, query) {
+    var parsed = parseBooleanQuery(query);
+    var clauses = parsed.clauses;
+    var matched = Object.create(null);
+    var highlightPhrases = [];
+
+    if (!clauses.length) {
+      return { hits: [], matched: matched, partialFallback: false };
+    }
+
+    var excludedDocs = buildExcludedDocs(index, parsed);
+    var scores = Object.create(null);
+    var coverage = Object.create(null);
+
+    clauses.forEach(function (clause, clauseIndex) {
+      var clauseDocScores = Object.create(null);
+      clause.branches.forEach(function (branch) {
+        var res = evalBranch(index, branch, excludedDocs);
+        res.terms.forEach(function (term) {
+          if (matched[term] === undefined) {
+            matched[term] = clauseIndex;
+          }
+        });
+        if (res.phrase) {
+          highlightPhrases.push({ spec: res.phrase, group: clauseIndex });
+        }
+        Object.keys(res.scores).forEach(function (docId) {
+          clauseDocScores[docId] = (clauseDocScores[docId] || 0) + res.scores[docId];
+        });
+      });
+      Object.keys(clauseDocScores).forEach(function (docId) {
+        scores[docId] = (scores[docId] || 0) + clauseDocScores[docId];
         coverage[docId] = (coverage[docId] || 0) + 1;
       });
     });
 
-    var active = resolved.length;
-    var phrase = String(query).replace(/\s+/g, " ").trim().toLowerCase();
-    var hits = [];
-    Object.keys(scores).forEach(function (key) {
-      var doc = index.docs[key];
-      var score = scores[key];
-      // Same multipliers as score_index() in script/build-search-index.py.
-      // Query words that match nothing on the site don't count against a page.
-      if (active > 1) {
-        var share = coverage[key] / active;
-        if (share >= 1) {
-          score *= 1.25;
-          if (doc.lt.indexOf(phrase) !== -1) {
-            score *= 1.15;
-          } else if (doc.lx.indexOf(phrase) !== -1) {
-            score *= 1.08;
-          }
-        } else {
-          score *= 0.6 + 0.4 * share;
-        }
-      }
-      score *= typeof doc.b === "number" && doc.b > 0 ? doc.b : 1;
-      hits.push({ doc: doc, score: score });
-    });
-
-    hits.sort(function (a, b) {
-      if (b.score !== a.score) {
-        return b.score - a.score;
-      }
-      var da = a.doc.d || "";
-      var db = b.doc.d || "";
-      if (da !== db) {
-        return da < db ? 1 : -1;
-      }
-      return String(a.doc.t || "").localeCompare(String(b.doc.t || ""));
-    });
-
-    if (hits.length) {
-      var cutoff = hits[0].score * MIN_RELATIVE_SCORE;
-      hits = hits.filter(function (hit) { return hit.score >= cutoff; });
+    if (highlightPhrases.length) {
+      Object.defineProperty(matched, "_phrases", {
+        value: highlightPhrases,
+        enumerable: false
+      });
     }
 
-    return { hits: hits, matched: matched };
+    var totalClauses = clauses.length;
+    var hasOr = clauses.some(function (c) { return c.branches.length > 1; });
+    var plainPhrase = !parsed.hasQuotedPhrase && !parsed.explicitAnd && !hasOr
+      ? parsed.positiveGroups.map(function (g) { return g.key; }).join(" ")
+      : "";
+
+    function finalizeHits(docIds) {
+      var list = [];
+      docIds.forEach(function (key) {
+        var doc = index.docs[key];
+        var score = scores[key];
+        if (totalClauses > 1) {
+          var share = coverage[key] / totalClauses;
+          if (share >= 1) {
+            score *= 1.25;
+            if (plainPhrase && doc.lt.indexOf(plainPhrase) !== -1) {
+              score *= 1.15;
+            } else if (plainPhrase && doc.lx.indexOf(plainPhrase) !== -1) {
+              score *= 1.08;
+            }
+          } else {
+            score *= 0.6 + 0.4 * share;
+          }
+        }
+        score *= typeof doc.b === "number" && doc.b > 0 ? doc.b : 1;
+        list.push({ doc: doc, score: score });
+      });
+
+      list.sort(function (a, b) {
+        if (b.score !== a.score) {
+          return b.score - a.score;
+        }
+        var da = a.doc.d || "";
+        var db = b.doc.d || "";
+        if (da !== db) {
+          return da < db ? 1 : -1;
+        }
+        return String(a.doc.t || "").localeCompare(String(b.doc.t || ""));
+      });
+
+      if (list.length) {
+        var cutoff = list[0].score * MIN_RELATIVE_SCORE;
+        list = list.filter(function (hit) { return hit.score >= cutoff; });
+      }
+      return list;
+    }
+
+    var strictIds = [];
+    var partialIds = [];
+    Object.keys(scores).forEach(function (docId) {
+      if (coverage[docId] >= totalClauses) {
+        strictIds.push(docId);
+      } else if (coverage[docId] >= 1) {
+        partialIds.push(docId);
+      }
+    });
+
+    if (strictIds.length) {
+      return {
+        hits: finalizeHits(strictIds),
+        matched: matched,
+        partialFallback: false
+      };
+    }
+
+    if (totalClauses > 1 && !parsed.explicitAnd && !parsed.hasQuotedPhrase && partialIds.length) {
+      return {
+        hits: finalizeHits(partialIds),
+        matched: matched,
+        partialFallback: true
+      };
+    }
+
+    return { hits: [], matched: matched, partialFallback: false };
   }
 
   // ---------------------------------------------------------------------
   // Excerpts and highlighting (DOM nodes only, never innerHTML)
 
+  function mergeNonOverlappingSpans(rawSpans) {
+    if (rawSpans.length <= 1) {
+      return rawSpans;
+    }
+    rawSpans.sort(function (a, b) {
+      if (a.start !== b.start) {
+        return a.start - b.start;
+      }
+      return (b.end - b.start) - (a.end - a.start);
+    });
+    var merged = [];
+    for (var i = 0; i < rawSpans.length; i++) {
+      var cur = rawSpans[i];
+      var last = merged[merged.length - 1];
+      if (last && cur.start < last.end) {
+        if (cur.end > last.end) {
+          last.end = cur.end;
+        }
+      } else {
+        merged.push({ start: cur.start, end: cur.end, group: cur.group });
+      }
+    }
+    return merged;
+  }
+
   function findMatches(text, matched) {
     var spans = [];
-    var re = new RegExp(DISPLAY_TOKEN_SOURCE, "g");
     var m;
+    if (matched && matched._phrases && matched._phrases.length) {
+      for (var p = 0; p < matched._phrases.length; p++) {
+        var entry = matched._phrases[p];
+        var pRe = new RegExp(entry.spec.displayPattern, "gi");
+        while ((m = pRe.exec(text)) !== null) {
+          var pStart = m.index + m[1].length;
+          var pEnd = pStart + m[2].length;
+          spans.push({ start: pStart, end: pEnd, group: entry.group });
+        }
+      }
+    }
+    var re = new RegExp(DISPLAY_TOKEN_SOURCE, "g");
     while ((m = re.exec(text)) !== null) {
       var variants = expandRawToken(normalizeText(m[0]));
       for (var i = 0; i < variants.length; i++) {
-        if (matched[variants[i]] !== undefined) {
+        if (matched && matched[variants[i]] !== undefined) {
           spans.push({ start: m.index, end: m.index + m[0].length, group: matched[variants[i]] });
           break;
         }
       }
     }
-    return spans;
+    return mergeNonOverlappingSpans(spans);
   }
 
   function appendHighlighted(parent, text, spans, from, to) {
@@ -562,14 +1048,56 @@
     return [from, to];
   }
 
+  // Maps a character offset in doc.x to its 1-based PDF page number via doc.po.
+  function pageAtOffset(po, offset) {
+    if (!po || !po.length) {
+      return null;
+    }
+    var lo = 0;
+    var hi = po.length - 1;
+    var page = po[0][1];
+    while (lo <= hi) {
+      var mid = (lo + hi) >>> 1;
+      if (po[mid][0] <= offset) {
+        page = po[mid][1];
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return page;
+  }
+
+  function pageBoundsAtOffset(po, textLen, offset) {
+    if (!po || !po.length) {
+      return [0, textLen];
+    }
+    var lo = 0;
+    var hi = po.length - 1;
+    var idx = 0;
+    while (lo <= hi) {
+      var mid = (lo + hi) >>> 1;
+      if (po[mid][0] <= offset) {
+        idx = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    var start = Math.max(0, po[idx][0]);
+    var end = idx + 1 < po.length ? Math.max(start, po[idx + 1][0] - 1) : textLen;
+    return [start, Math.min(textLen, end)];
+  }
+
   // Picks up to maxCount short fragments around matches: first one for each
   // query word, then one for each different matching word (so "kn6" shows
   // several different KN6 call signs), then any other matches. The total
   // length never exceeds maxTotal characters.
-  function pickFragments(text, spans, size, maxTotal, maxCount) {
+  function pickFragments(text, spans, size, maxTotal, maxCount, po) {
     var len = text.length;
     if (!spans.length) {
-      return [snapToWords(text, 0, Math.min(len, Math.min(maxTotal, size * 2)))];
+      var firstEnd = po && po.length ? pageBoundsAtOffset(po, len, 0)[1] : len;
+      return [snapToWords(text, 0, Math.min(firstEnd, Math.min(maxTotal, size * 2)))];
     }
     var order = [];
     var seenGroup = Object.create(null);
@@ -602,10 +1130,13 @@
       if (covered) {
         continue;
       }
+      var bounds = pageBoundsAtOffset(po, len, span.start);
+      var boundStart = bounds[0];
+      var boundEnd = bounds[1];
       var spanLen = span.end - span.start;
-      var start = Math.max(0, span.start - Math.max(0, Math.floor((size - spanLen) / 3)));
-      var end = Math.min(len, Math.max(span.end, start + size));
-      start = Math.max(0, Math.min(start, end - size));
+      var start = Math.max(boundStart, span.start - Math.max(0, Math.floor((size - spanLen) / 3)));
+      var end = Math.min(boundEnd, Math.max(span.end, start + size));
+      start = Math.max(boundStart, Math.min(start, end - size));
       picked.push([start, end]);
     }
 
@@ -613,7 +1144,8 @@
     var merged = [];
     picked.forEach(function (f) {
       var last = merged[merged.length - 1];
-      if (last && f[0] <= last[1] + 3) {
+      var samePage = !po || !po.length || pageAtOffset(po, last ? last[0] : 0) === pageAtOffset(po, f[0]);
+      if (last && samePage && f[0] <= last[1] + 3) {
         last[1] = Math.max(last[1], f[1]);
       } else {
         merged.push([f[0], f[1]]);
@@ -638,21 +1170,96 @@
     return out;
   }
 
+  function planExcerpt(doc, matched, size, maxTotal) {
+    var hasPo = Boolean(doc.po && doc.po.length);
+    var rawText = String(doc.x || "");
+    var text = hasPo ? rawText : rawText.replace(/\s+/g, " ").trim();
+    if (!text.replace(/\s+/g, "")) {
+      return {
+        text: "",
+        spans: [],
+        fragments: [],
+        fragmentPages: null,
+        pages: hasPo ? [(doc.po[0] && doc.po[0][1]) || 1] : null
+      };
+    }
+    var spans = findMatches(text, matched);
+    var fragments = pickFragments(text, spans, size, maxTotal, 3, hasPo ? doc.po : null);
+    var fragmentPages = null;
+    var pages = null;
+    if (hasPo) {
+      fragmentPages = [];
+      pages = [];
+      var fallbackPage = (doc.po[0] && doc.po[0][1]) || 1;
+      if (!spans.length) {
+        pages.push(fallbackPage);
+        fragments.forEach(function () { fragmentPages.push(fallbackPage); });
+      } else {
+        fragments.forEach(function (range) {
+          var fragPage = null;
+          for (var i = 0; i < spans.length; i++) {
+            if (spans[i].end > range[0] && spans[i].start < range[1]) {
+              var p = pageAtOffset(doc.po, Math.max(range[0], spans[i].start));
+              if (fragPage === null) {
+                fragPage = p;
+              }
+              if (p && pages.indexOf(p) === -1 && pages.length < 3) {
+                pages.push(p);
+              }
+            }
+          }
+          if (fragPage === null) {
+            fragPage = pageAtOffset(doc.po, range[0]) || fallbackPage;
+            if (pages.indexOf(fragPage) === -1 && pages.length < 3) {
+              pages.push(fragPage);
+            }
+          }
+          fragmentPages.push(fragPage);
+        });
+        if (!pages.length) {
+          pages.push(fallbackPage);
+        }
+      }
+    }
+    return {
+      text: text,
+      spans: spans,
+      fragments: fragments,
+      fragmentPages: fragmentPages,
+      pages: pages
+    };
+  }
+
   // Excerpt made of up to three highlighted fragments joined with " ... ".
-  function buildExcerpt(doc, matched, tagName, className, size, maxTotal) {
-    var text = String(doc.x || "").replace(/\s+/g, " ").trim();
+  function buildExcerpt(doc, matched, tagName, className, size, maxTotal, plan) {
+    var resolved = plan || planExcerpt(doc, matched, size, maxTotal);
+    var text = resolved.text;
     if (!text) {
       return null;
     }
     var node = document.createElement(tagName);
     node.className = className;
-    var spans = findMatches(text, matched);
-    var fragments = pickFragments(text, spans, size, maxTotal, 3);
+    var spans = resolved.spans;
+    var fragments = resolved.fragments;
+    var showPagePills = false;
+    if (resolved.fragmentPages && fragments.length >= 2) {
+      var firstPage = resolved.fragmentPages[0];
+      for (var i = 1; i < resolved.fragmentPages.length; i++) {
+        if (resolved.fragmentPages[i] && resolved.fragmentPages[i] !== firstPage) {
+          showPagePills = true;
+          break;
+        }
+      }
+    }
     fragments.forEach(function (range, position) {
       if (position === 0 && range[0] > 0) {
         node.appendChild(document.createTextNode("\u2026 "));
       } else if (position > 0) {
         node.appendChild(document.createTextNode(" \u2026 "));
+      }
+      if (showPagePills && resolved.fragmentPages[position]) {
+        node.appendChild(element("span", "search-excerpt-page", "p. " + resolved.fragmentPages[position]));
+        node.appendChild(document.createTextNode(" "));
       }
       appendHighlighted(node, text, spans, range[0], range[1]);
     });
@@ -677,6 +1284,15 @@
     return path.slice(-MANIFEST_SUFFIX.length) === MANIFEST_SUFFIX
       ? path.slice(0, -MANIFEST_SUFFIX.length)
       : "";
+  }
+
+  function isExternalOrPdfUrl(url) {
+    var s = String(url || "");
+    return /^https?:\/\//i.test(s) || /\.pdf(?:[?#]|$)/i.test(s);
+  }
+
+  function isPdfDoc(doc, rawUrl) {
+    return /\.pdf(?:[?#]|$)/i.test(String(rawUrl || "")) || Boolean(doc.du) || doc.s === "newsletters";
   }
 
   function resultUrl(doc, siteBase) {
@@ -723,11 +1339,12 @@
     node.className = list.join(" ");
   }
 
-  // Section badge, date and presenter for one result.
-  function buildMeta(doc, index, matched, tagName, className) {
+  // Section badge, date, matched PDF page(s) and presenter for one result.
+  function buildMeta(doc, index, matched, tagName, className, pages) {
     var label = index.sectionLabels[doc.s] || "";
     var date = formatDate(doc.d);
-    if (!label && !date && !doc.p) {
+    var hasPages = Boolean(pages && pages.length);
+    if (!label && !date && !doc.p && !hasPages) {
       return null;
     }
     var meta = element(tagName, className);
@@ -738,6 +1355,10 @@
       var time = element("time", "search-result-date", date);
       time.setAttribute("datetime", doc.d);
       meta.appendChild(time);
+    }
+    if (hasPages) {
+      var pageLabel = pages.length === 1 ? "Page " + pages[0] : "Pages " + pages.join(", ");
+      meta.appendChild(element("span", "search-result-page", pageLabel));
     }
     if (doc.p) {
       var presenter = element("span", "search-result-presenter");
@@ -755,11 +1376,17 @@
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
-  // Builds a lightweight matcher from #hl= and optional &hlt= (no index needed).
-  function buildTargetMatcher(query, hltParam) {
+  // Builds a lightweight matcher from #hl= and optional &hlt= / &hlp= (no index needed).
+  // Only positive terms and positive quoted phrases are matched; -excluded terms,
+  // quote characters, and standalone AND/OR operators are never highlighted.
+  function buildTargetMatcher(query, hltParam, hlpParam) {
     var exact = Object.create(null);
     var prefixes = [];
-    var groups = parseQuery(query);
+    var phrases = [];
+    var phraseFallbackExact = Object.create(null);
+    var labelParts = [];
+    var parsed = parseBooleanQuery(query);
+
     function addTerm(tok) {
       if (tok.length < 2 || STOPWORDS[tok]) {
         return;
@@ -769,23 +1396,76 @@
         prefixes.push(tok);
       }
     }
-    groups.forEach(function (group) {
-      group.alts.forEach(addTerm);
+
+    function addPhrase(spec) {
+      if (!spec) {
+        return;
+      }
+      for (var i = 0; i < phrases.length; i++) {
+        if (phrases[i].displayPattern === spec.displayPattern) {
+          return;
+        }
+      }
+      phrases.push(spec);
+      spec.groups.forEach(function (g) {
+        g.alts.forEach(function (alt) {
+          if (alt.length >= 2 && !STOPWORDS[alt]) {
+            phraseFallbackExact[alt] = true;
+          }
+        });
+      });
+    }
+
+    parsed.clauses.forEach(function (clause) {
+      clause.branches.forEach(function (branch) {
+        if (branch.kind === "phrase") {
+          addPhrase(branch.phrase);
+          labelParts.push(branch.phrase.raw);
+        } else if (branch.kind === "group") {
+          branch.group.alts.forEach(addTerm);
+          labelParts.push(branch.group.key);
+        }
+      });
     });
+
+    if (hlpParam) {
+      String(hlpParam).split("|").forEach(function (rawP) {
+        var trimmed = rawP.replace(/\s+/g, " ").trim();
+        if (trimmed) {
+          addPhrase(buildPhraseSpec(trimmed));
+          if (labelParts.indexOf(trimmed) === -1) {
+            labelParts.unshift(trimmed);
+          }
+        }
+      });
+    }
+
     if (hltParam) {
       String(hltParam).split(",").forEach(function (raw) {
         var tok = normalizeText(raw).trim();
         addTerm(tok);
       });
     }
-    return { exact: exact, prefixes: prefixes, hasTerms: prefixes.length > 0 };
+
+    return {
+      exact: exact,
+      prefixes: prefixes,
+      phrases: phrases,
+      phraseFallbackExact: phraseFallbackExact,
+      hasPhraseFallback: Object.keys(phraseFallbackExact).length > 0,
+      hasTerms: prefixes.length > 0 || phrases.length > 0,
+      cleanLabel: labelParts.join(" ").replace(/\s+/g, " ").trim()
+    };
   }
 
-  function targetMatchesWord(rawWord, matcher) {
+  function targetMatchesWord(rawWord, matcher, allowPhraseFallback) {
     var variants = expandRawToken(normalizeText(rawWord));
     for (var i = 0; i < variants.length; i++) {
       var v = variants[i];
       if (matcher.exact[v]) {
+        return true;
+      }
+      if (allowPhraseFallback && matcher.phraseFallbackExact && matcher.phraseFallbackExact[v]) {
         return true;
       }
       for (var p = 0; p < matcher.prefixes.length; p++) {
@@ -798,17 +1478,43 @@
   }
 
   function buildHighlightHash(query, matched) {
-    var q = String(query || "").replace(/\s+/g, " ").trim();
-    if (!q) {
+    var parsed = parseBooleanQuery(query);
+    if (!parsed.clauses.length) {
       return "";
     }
-    var baseMatcher = buildTargetMatcher(q, "");
+    var hlTokens = [];
+    var hlpList = [];
+    parsed.clauses.forEach(function (clause) {
+      clause.branches.forEach(function (branch) {
+        if (branch.kind === "phrase") {
+          if (hlpList.indexOf(branch.phrase.raw) === -1) {
+            hlpList.push(branch.phrase.raw);
+          }
+          if (hlTokens.indexOf(branch.phrase.raw) === -1) {
+            hlTokens.push(branch.phrase.raw);
+          }
+        } else if (branch.kind === "group") {
+          if (hlTokens.indexOf(branch.group.key) === -1) {
+            hlTokens.push(branch.group.key);
+          }
+        }
+      });
+    });
+
+    var cleanHl = hlTokens.join(" ").replace(/\s+/g, " ").trim();
+    if (!cleanHl) {
+      return "";
+    }
+    // Build base matcher for the unquoted positive terms only (when hlp is set,
+    // phrase-only queries keep hl for display while hlp restricts matching to the phrase).
+    var nonPhraseQuery = parsed.positiveGroups.map(function (g) { return g.key; }).join(" ");
+    var baseMatcher = buildTargetMatcher(nonPhraseQuery, "", hlpList.join("|"));
     var extra = [];
     if (matched) {
       var terms = Object.keys(matched).sort();
       for (var i = 0; i < terms.length && extra.length < 12; i++) {
         var term = terms[i];
-        if (targetMatchesWord(term, baseMatcher)) {
+        if (targetMatchesWord(term, baseMatcher, false)) {
           continue;
         }
         var coveredByExtra = false;
@@ -824,7 +1530,18 @@
       }
     }
     var params = new URLSearchParams();
-    params.set("hl", q);
+    if (hlpList.length && !parsed.positiveGroups.length) {
+      // Phrase-only query: set hlp for exact phrase matching and hl for clean label
+      // (mark phrase-only via hlpOnly=1 so words in hl aren't highlighted separately).
+      params.set("hl", cleanHl);
+      params.set("hlp", hlpList.join("|"));
+      params.set("hlpo", "1");
+    } else {
+      params.set("hl", nonPhraseQuery || cleanHl);
+      if (hlpList.length) {
+        params.set("hlp", hlpList.join("|"));
+      }
+    }
     if (extra.length) {
       params.set("hlt", extra.join(","));
     }
@@ -833,7 +1550,7 @@
 
   function resultUrlWithHighlight(doc, siteBase, query, matched) {
     var url = resultUrl(doc, siteBase);
-    if (!query || url.indexOf("#") !== -1) {
+    if (!query || url.indexOf("#") !== -1 || isExternalOrPdfUrl(doc.u) || isExternalOrPdfUrl(url)) {
       return url;
     }
     return url + buildHighlightHash(query, matched);
@@ -883,34 +1600,57 @@
     var initial = new URLSearchParams(window.location.search);
     var initialPageRaw = initial.get("page");
     var parsedPage = parseInt(initialPageRaw, 10);
+    var pendingInitialPage = parsedPage > 1 ? parsedPage : 0;
     var state = {
       query: "",
       section: initial.get("section") || "all",
       page: parsedPage > 0 ? parsedPage : 1,
       hits: [],
       visible: [],
-      matched: null
+      matched: null,
+      partialFallback: false
     };
 
     function renderHit(hit) {
       var doc = hit.doc;
+      var rawUrl = resultUrl(doc, siteBase);
+      var externalOrPdf = isExternalOrPdfUrl(doc.u) || isExternalOrPdfUrl(rawUrl);
       var li = element("li", "search-result");
       var heading = element("h2", "search-result-heading");
       var link = element("a", "search-result-title");
       link.href = resultUrlWithHighlight(doc, siteBase, state.query, state.matched);
       appendHighlightedText(link, doc.t || doc.u || "Untitled page", state.matched);
+      if (externalOrPdf) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.appendChild(element("span", "sr-only",
+          isPdfDoc(doc, rawUrl) ? " (PDF, opens in a new tab)" : " (opens in a new tab)"));
+      }
       heading.appendChild(link);
       li.appendChild(heading);
 
-      var meta = buildMeta(doc, index, state.matched, "p", "search-result-meta");
+      var excerptPlan = planExcerpt(doc, state.matched, 110, 340);
+      var meta = buildMeta(doc, index, state.matched, "p", "search-result-meta", excerptPlan.pages);
+      if (doc.du) {
+        if (!meta) {
+          meta = element("p", "search-result-meta");
+        }
+        var directLink = element("a", "search-result-direct-pdf", "Direct PDF");
+        directLink.href = resultUrl({ u: doc.du }, siteBase);
+        directLink.target = "_blank";
+        directLink.rel = "noopener noreferrer";
+        directLink.setAttribute("aria-label",
+          "Direct PDF \u2014 " + (doc.t || "PDF") + " (opens in a new tab)");
+        meta.appendChild(directLink);
+      }
       if (meta) {
         li.appendChild(meta);
       }
-      var excerpt = buildExcerpt(doc, state.matched, "p", "search-result-excerpt", 110, 340);
+      var excerpt = buildExcerpt(doc, state.matched, "p", "search-result-excerpt", 110, 340, excerptPlan);
       if (excerpt) {
         li.appendChild(excerpt);
       }
-      li.appendChild(element("p", "search-result-url", resultUrl(doc, siteBase)));
+      li.appendChild(element("p", "search-result-url", doc.ul || rawUrl));
       return li;
     }
 
@@ -996,12 +1736,40 @@
         setStatus("");
         return;
       }
+      if (state.section === "newsletters" && index && index.deferredPending && !state.visible.length) {
+        setStatus("Loading PAARAgraphs archive\u2026");
+        return;
+      }
       var total = state.hits.length;
       if (!total) {
         setStatus("No results for " + quoted(q) + ". Try fewer or different words.");
         return;
       }
       var visibleCount = state.visible.length;
+      if (state.partialFallback) {
+        var partialSuffix = " (no page matched every word)";
+        var partialNoun = visibleCount === 1 ? "partial match" : "partial matches";
+        if (visibleCount > PAGE_SIZE) {
+          var pStart = (state.page - 1) * PAGE_SIZE + 1;
+          var pEnd = Math.min(visibleCount, state.page * PAGE_SIZE);
+          var pRange = "Showing " + pStart + "\u2013" + pEnd + " of " + visibleCount +
+            " partial matches for " + quoted(q);
+          if (state.section !== "all") {
+            setStatus(pRange + " in " + index.sectionLabels[state.section] + partialSuffix);
+          } else {
+            setStatus(pRange + partialSuffix);
+          }
+          return;
+        }
+        if (state.section !== "all") {
+          setStatus(visibleCount + " of " + total + " " +
+            (total === 1 ? "partial match" : "partial matches") +
+            " for " + quoted(q) + " in " + index.sectionLabels[state.section] + partialSuffix);
+        } else {
+          setStatus(visibleCount + " " + partialNoun + " for " + quoted(q) + partialSuffix);
+        }
+        return;
+      }
       var noun = visibleCount === 1 ? "result" : "results";
       if (visibleCount > PAGE_SIZE) {
         var start = (state.page - 1) * PAGE_SIZE + 1;
@@ -1094,6 +1862,7 @@
         state.hits = [];
         state.matched = Object.create(null);
         state.visible = [];
+        state.partialFallback = false;
         state.page = 1;
         resultsEl.textContent = "";
         if (filters) {
@@ -1115,18 +1884,26 @@
         setStatus("Loading search\u2026");
         return;
       }
+      if (pendingInitialPage > 0) {
+        state.page = pendingInitialPage;
+      }
       var result = search(index, q);
       state.hits = result.hits;
       state.matched = result.matched;
+      state.partialFallback = !!result.partialFallback;
       if (state.section !== "all" && !index.sectionLabels[state.section]) {
         state.section = "all";
       }
       renderFilters();
       applySection();
       updateStatus();
-      if (isInitialLoad && initialPageRaw !== null) {
+      if (!index.deferredPending) {
+        pendingInitialPage = 0;
+      }
+      if ((isInitialLoad || !index.deferredPending) && initialPageRaw !== null && !pendingInitialPage) {
         var expectedPage = state.page > 1 ? String(state.page) : null;
         if (expectedPage !== initialPageRaw) {
+          initialPageRaw = expectedPage;
           syncUrl();
         }
       }
@@ -1136,6 +1913,8 @@
       updateClearButton();
       window.clearTimeout(debounceTimer);
       debounceTimer = window.setTimeout(function () {
+        pendingInitialPage = 0;
+        initialPageRaw = null;
         state.page = 1;
         run(false);
         syncUrl();
@@ -1145,6 +1924,8 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       window.clearTimeout(debounceTimer);
+      pendingInitialPage = 0;
+      initialPageRaw = null;
       state.page = 1;
       run(false);
       syncUrl();
@@ -1153,6 +1934,8 @@
     if (clearButton) {
       clearButton.addEventListener("click", function () {
         window.clearTimeout(debounceTimer);
+        pendingInitialPage = 0;
+        initialPageRaw = null;
         input.value = "";
         updateClearButton();
         state.section = "all";
@@ -1169,6 +1952,8 @@
         if (!button || !filters.contains(button)) {
           return;
         }
+        pendingInitialPage = 0;
+        initialPageRaw = null;
         state.section = button.getAttribute("data-section") || "all";
         state.page = 1;
         Array.prototype.forEach.call(filters.querySelectorAll(".search-filter"), function (chip) {
@@ -1190,6 +1975,8 @@
         if (!targetPage || targetPage === state.page) {
           return;
         }
+        pendingInitialPage = 0;
+        initialPageRaw = null;
         state.page = targetPage;
         renderCurrentPage();
         updateStatus();
@@ -1208,6 +1995,70 @@
         }
       });
     }
+
+    function captureFocusedControl() {
+      var el = document.activeElement;
+      if (!el || !root.contains(el) || el === input || el === clearButton || el === statusEl) {
+        return null;
+      }
+      if (filters && filters.contains(el) && el.getAttribute("data-section")) {
+        return { kind: "filter", section: el.getAttribute("data-section") };
+      }
+      if (pagination && pagination.contains(el)) {
+        if (el.className.indexOf("search-page-prev") !== -1) {
+          return { kind: "page-nav", selector: ".search-page-prev" };
+        }
+        if (el.className.indexOf("search-page-next") !== -1) {
+          return { kind: "page-nav", selector: ".search-page-next" };
+        }
+        if (el.getAttribute("data-page")) {
+          return { kind: "page-num", page: el.getAttribute("data-page") };
+        }
+      }
+      if (resultsEl.contains(el) && el.tagName === "A" && el.href) {
+        return { kind: "link", href: el.href, className: el.className };
+      }
+      return null;
+    }
+
+    function restoreFocusedControl(saved) {
+      if (!saved) {
+        return;
+      }
+      var target = null;
+      if (saved.kind === "filter" && filters) {
+        target = filters.querySelector("[data-section=\"" + saved.section + "\"]");
+      } else if (saved.kind === "page-nav" && pagination) {
+        target = pagination.querySelector(saved.selector);
+      } else if (saved.kind === "page-num" && pagination) {
+        target = pagination.querySelector(".search-page-btn[data-page=\"" + saved.page + "\"]:not(.search-page-prev):not(.search-page-next)");
+      } else if (saved.kind === "link") {
+        var links = resultsEl.querySelectorAll("a");
+        for (var i = 0; i < links.length; i++) {
+          if (links[i].href === saved.href && links[i].className === saved.className) {
+            target = links[i];
+            break;
+          }
+        }
+      }
+      if (target && !target.disabled) {
+        try {
+          target.focus({ preventScroll: true });
+        } catch (e) {
+          target.focus();
+        }
+      }
+    }
+
+    onIndexUpdate(manifestUrl, function (updated) {
+      index = updated;
+      if (!state.query) {
+        return;
+      }
+      var savedFocus = captureFocusedControl();
+      run(false);
+      restoreFocusedControl(savedFocus);
+    });
 
     input.value = initial.get("q") || "";
     updateClearButton();
@@ -1247,6 +2098,8 @@
     var overlay = element("div", "site-search-overlay");
     overlay.id = idBase.replace(/-input$/, "") + "-overlay";
     overlay.hidden = true;
+    var note = element("p", "site-search-overlay-note");
+    note.hidden = true;
     var list = element("div", "site-search-overlay-list");
     list.id = idBase.replace(/-input$/, "") + "-results";
     list.setAttribute("role", "listbox");
@@ -1256,6 +2109,7 @@
     var footer = element("div", "site-search-overlay-footer");
     var seeAll = element("a", "site-search-see-all");
     footer.appendChild(seeAll);
+    overlay.appendChild(note);
     overlay.appendChild(list);
     overlay.appendChild(empty);
     overlay.appendChild(footer);
@@ -1329,6 +2183,8 @@
     function showMessage(text) {
       setActive(-1);
       options = [];
+      note.textContent = "";
+      note.hidden = true;
       list.textContent = "";
       list.hidden = true;
       footer.hidden = true;
@@ -1338,20 +2194,31 @@
 
     function renderOption(hit, position, query, matched) {
       var doc = hit.doc;
+      var rawUrl = resultUrl(doc, siteBase);
+      var externalOrPdf = isExternalOrPdfUrl(doc.u) || isExternalOrPdfUrl(rawUrl);
       var option = element("a", "site-search-option");
       option.id = list.id + "-" + position;
       option.href = resultUrlWithHighlight(doc, siteBase, query, matched);
+      if (externalOrPdf) {
+        option.target = "_blank";
+        option.rel = "noopener noreferrer";
+      }
       option.setAttribute("role", "option");
       option.setAttribute("aria-selected", "false");
       option.setAttribute("tabindex", "-1");
       var title = element("span", "site-search-option-title");
       appendHighlightedText(title, doc.t || doc.u || "Untitled page", matched);
+      if (externalOrPdf) {
+        title.appendChild(element("span", "sr-only",
+          isPdfDoc(doc, rawUrl) ? " (PDF, opens in a new tab)" : " (opens in a new tab)"));
+      }
       option.appendChild(title);
-      var meta = buildMeta(doc, index, matched, "span", "site-search-option-meta");
+      var excerptPlan = planExcerpt(doc, matched, 85, 260);
+      var meta = buildMeta(doc, index, matched, "span", "site-search-option-meta", excerptPlan.pages);
       if (meta) {
         option.appendChild(meta);
       }
-      var excerpt = buildExcerpt(doc, matched, "span", "site-search-option-excerpt", 85, 260);
+      var excerpt = buildExcerpt(doc, matched, "span", "site-search-option-excerpt", 85, 260, excerptPlan);
       if (excerpt) {
         option.appendChild(excerpt);
       }
@@ -1374,20 +2241,30 @@
         options.push(option);
         list.appendChild(option);
       });
+      if (result.partialFallback) {
+        note.textContent = "Partial matches \u2014 no page matched every word";
+        note.hidden = false;
+      } else {
+        note.textContent = "";
+        note.hidden = true;
+      }
       list.hidden = false;
       empty.hidden = true;
       footer.hidden = false;
       seeAll.textContent = "";
       seeAll.appendChild(document.createTextNode(
-        "See all " + hits.length + (hits.length === 1 ? " result " : " results ")));
+        "See all " + hits.length + (result.partialFallback
+          ? (hits.length === 1 ? " partial match " : " partial matches ")
+          : (hits.length === 1 ? " result " : " results "))));
       var arrow = element("span", "", "\u2192");
       arrow.setAttribute("aria-hidden", "true");
       seeAll.appendChild(arrow);
       seeAll.href = seeAllUrl(q);
-      setStatus(hits.length === 1
+      var partialPrefix = result.partialFallback ? "Partial matches; no page matched every word. " : "";
+      setStatus(partialPrefix + (hits.length === 1
         ? "1 result. Use the down arrow key to select it."
         : "Showing " + shown.length + " of " + hits.length +
-          " results. Use the up and down arrow keys to choose one.");
+          " results. Use the up and down arrow keys to choose one."));
     }
 
     function update() {
@@ -1431,6 +2308,23 @@
       });
     }
 
+    onIndexUpdate(manifestUrl, function (updated) {
+      index = updated;
+      if (overlay.hidden || !hasFocus() || !longEnough(currentQuery())) {
+        return;
+      }
+      var activeHref = active >= 0 && options[active] ? options[active].href : null;
+      update();
+      if (activeHref) {
+        for (var i = 0; i < options.length; i++) {
+          if (options[i].href === activeHref) {
+            setActive(i);
+            break;
+          }
+        }
+      }
+    });
+
     input.addEventListener("focus", function () {
       ensureIndex();
       if (longEnough(currentQuery())) {
@@ -1468,7 +2362,13 @@
       } else if (key === "Enter") {
         if (!overlay.hidden && options[active]) {
           event.preventDefault();
-          window.location.assign(options[active].href);
+          var chosen = options[active];
+          if (chosen.target === "_blank") {
+            chosen.click();
+            close();
+          } else {
+            window.location.assign(chosen.href);
+          }
         }
       } else if (key === "Escape" || key === "Esc") {
         if (!overlay.hidden) {
@@ -1568,16 +2468,27 @@
     }
   }
 
-  function findTargetSpans(text, matcher) {
+  function findTargetSpans(text, matcher, allowPhraseFallback) {
     var spans = [];
-    var re = new RegExp(DISPLAY_TOKEN_SOURCE, "g");
     var m;
-    while ((m = re.exec(text)) !== null) {
-      if (targetMatchesWord(m[0], matcher)) {
-        spans.push({ start: m.index, end: m.index + m[0].length });
+    if (matcher.phrases && matcher.phrases.length) {
+      for (var p = 0; p < matcher.phrases.length; p++) {
+        var pRe = new RegExp(matcher.phrases[p].displayPattern, "gi");
+        while ((m = pRe.exec(text)) !== null) {
+          var pStart = m.index + m[1].length;
+          spans.push({ start: pStart, end: pStart + m[2].length });
+        }
       }
     }
-    return spans;
+    if (matcher.prefixes.length || allowPhraseFallback) {
+      var re = new RegExp(DISPLAY_TOKEN_SOURCE, "g");
+      while ((m = re.exec(text)) !== null) {
+        if (targetMatchesWord(m[0], matcher, allowPhraseFallback)) {
+          spans.push({ start: m.index, end: m.index + m[0].length });
+        }
+      }
+    }
+    return mergeNonOverlappingSpans(spans);
   }
 
   function initTargetHighlight() {
@@ -1637,13 +2548,16 @@
       }
       var params = new URLSearchParams(rawHash);
       var query = (params.get("hl") || "").replace(/\s+/g, " ").trim();
-      if (!query) {
+      var hlpParam = (params.get("hlp") || "").trim();
+      var phraseOnly = params.get("hlpo") === "1" && Boolean(hlpParam);
+      if (!query && !hlpParam) {
         return;
       }
-      var matcher = buildTargetMatcher(query, params.get("hlt") || "");
+      var matcher = buildTargetMatcher(phraseOnly ? "" : query, params.get("hlt") || "", hlpParam);
       if (!matcher.hasTerms) {
         return;
       }
+      var bannerQuery = matcher.cleanLabel || query || hlpParam.replace(/\|/g, " ");
 
       var showText = (window.NodeFilter && window.NodeFilter.SHOW_TEXT) || 4;
       var walker = document.createTreeWalker(main, showText);
@@ -1655,40 +2569,48 @@
         }
       }
 
-      var marks = [];
-      for (var i = 0; i < textNodes.length; i++) {
-        var node = textNodes[i];
-        var text = node.nodeValue || node.data || "";
-        if (!text) {
-          continue;
-        }
-        var spans = findTargetSpans(text, matcher);
-        if (!spans.length) {
-          continue;
-        }
-        var parent = node.parentNode;
-        if (!parent) {
-          continue;
-        }
-        var fragment = document.createDocumentFragment();
-        var pos = 0;
-        for (var s = 0; s < spans.length; s++) {
-          var span = spans[s];
-          if (span.start > pos) {
-            fragment.appendChild(document.createTextNode(text.slice(pos, span.start)));
+      function collectMarks(useFallback) {
+        var foundMarks = [];
+        for (var i = 0; i < textNodes.length; i++) {
+          var node = textNodes[i];
+          var text = node.nodeValue || node.data || "";
+          if (!text) {
+            continue;
           }
-          var mark = document.createElement("mark");
-          mark.className = "search-page-hit";
-          mark.appendChild(document.createTextNode(text.slice(span.start, span.end)));
-          fragment.appendChild(mark);
-          marks.push(mark);
-          pos = span.end;
+          var spans = findTargetSpans(text, matcher, useFallback);
+          if (!spans.length) {
+            continue;
+          }
+          var parent = node.parentNode;
+          if (!parent) {
+            continue;
+          }
+          var fragment = document.createDocumentFragment();
+          var pos = 0;
+          for (var s = 0; s < spans.length; s++) {
+            var span = spans[s];
+            if (span.start > pos) {
+              fragment.appendChild(document.createTextNode(text.slice(pos, span.start)));
+            }
+            var mark = document.createElement("mark");
+            mark.className = "search-page-hit";
+            mark.appendChild(document.createTextNode(text.slice(span.start, span.end)));
+            fragment.appendChild(mark);
+            foundMarks.push(mark);
+            pos = span.end;
+          }
+          if (pos < text.length) {
+            fragment.appendChild(document.createTextNode(text.slice(pos)));
+          }
+          parent.insertBefore(fragment, node);
+          parent.removeChild(node);
         }
-        if (pos < text.length) {
-          fragment.appendChild(document.createTextNode(text.slice(pos)));
-        }
-        parent.insertBefore(fragment, node);
-        parent.removeChild(node);
+        return foundMarks;
+      }
+
+      var marks = collectMarks(false);
+      if (!marks.length && matcher.hasPhraseFallback) {
+        marks = collectMarks(true);
       }
 
       if (!marks.length) {
@@ -1742,7 +2664,7 @@
         openAncestorDetails(target, main);
         setClass(target, "search-page-hit-active", true);
         var noun = total === 1 ? "match" : "matches";
-        summary.textContent = total + " " + noun + " for " + quoted(query) +
+        summary.textContent = total + " " + noun + " for " + quoted(bannerQuery) +
           " (" + (activeIndex + 1) + " of " + total + ")";
         if (shouldScroll && target.scrollIntoView) {
           target.scrollIntoView({

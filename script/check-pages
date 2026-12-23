@@ -257,13 +257,13 @@ async function checkSearchResults(browser, origin) {
 
     await page.goto(origin + url, { waitUntil: "load", timeout: 60000 });
     try {
-      await page.waitForSelector(".search-results li a", { timeout: 10000 });
+      await page.waitForSelector(".search-results li a.search-result-title", { timeout: 10000 });
     } catch (err) {
-      problems.push("search results did not render (.search-results li a not found)");
+      problems.push("search results did not render (.search-results li a.search-result-title not found)");
     }
 
     const stats = await page.evaluate(() => {
-      const results = document.querySelectorAll(".search-results li a").length;
+      const results = document.querySelectorAll(".search-results li a.search-result-title").length;
       const pagNav = document.querySelector("nav.search-pagination:not([hidden])");
       const pagButtons = pagNav ? pagNav.querySelectorAll("button").length : 0;
       const currentBtn = pagNav ? pagNav.querySelector('button[aria-current="page"]') : null;
@@ -375,6 +375,626 @@ async function checkSearchOverlay(browser, origin) {
   return problems.map((p) => (p.startsWith("(") ? `${label} ${p}` : `${label}: ${p}`));
 }
 
+async function checkPaaragraphsSearchResults(browser, origin) {
+  const url = "/search.html?q=paaragraphs&section=newsletters";
+  const problems = [];
+
+  let expectedNewsletters = 0;
+  let deferredShardPaths = [];
+  try {
+    const searchDir = path.join(SITE, "assets", "data", "search");
+    const manifest = JSON.parse(fs.readFileSync(path.join(searchDir, "manifest.json"), "utf8"));
+    const deferred = (manifest.shards || []).filter((s) => s.kind === "deferred");
+    const shardIds = deferred.map((s) => s.id);
+    deferredShardPaths = deferred.map((s) => `/assets/data/search/${s.url}`);
+    if (!shardIds.includes("paaragraphs-2020s") || !shardIds.includes("paaragraphs-2010s")) {
+      problems.push(`expected deferred shards paaragraphs-2020s and paaragraphs-2010s in manifest.json, got [${shardIds.join(", ")}]`);
+    }
+    for (const shard of deferred) {
+      const data = JSON.parse(fs.readFileSync(path.join(searchDir, shard.url), "utf8"));
+      expectedNewsletters += (data.docs || []).filter((d) => d.s === "newsletters").length;
+    }
+  } catch (err) {
+    problems.push(`could not read built PAARAgraphs search shards: ${err.message}`);
+  }
+  if (expectedNewsletters < 184) {
+    problems.push(`expected at least 184 indexed PAARAgraphs issues across deferred shards, got ${expectedNewsletters}`);
+  }
+
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport(DESKTOP_VIEWPORT);
+    await page.evaluateOnNewDocument(() => {
+      try {
+        localStorage.setItem("paara-theme", "light");
+      } catch (e) {
+        // Ignore; the page falls back to light.
+      }
+    });
+    const loadedShards = new Set();
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const local = req.url().startsWith(origin) || req.url().startsWith("data:");
+      local ? req.continue() : req.abort("blockedbyclient");
+    });
+    page.on("pageerror", (err) => {
+      const message = String(err.message || err);
+      if (!IGNORED_ERRORS.some((re) => re.test(message))) problems.push(`JavaScript error: ${message}`);
+    });
+    page.on("response", (res) => {
+      if (!res.url().startsWith(origin)) return;
+      const pathname = res.url().slice(origin.length);
+      if (res.status() >= 400) {
+        problems.push(`${res.status()} for ${pathname}`);
+      } else if (pathname.startsWith("/assets/data/search/paaragraphs-")) {
+        loadedShards.add(pathname);
+      }
+    });
+
+    await page.goto(origin + url, { waitUntil: "load", timeout: 60000 });
+    try {
+      await page.waitForFunction(
+        (expected) => {
+          const countEl = document.querySelector(
+            '.search-filters button.search-filter[data-section="newsletters"] .search-filter-count'
+          );
+          const items = document.querySelectorAll(".search-results li.search-result");
+          return Boolean(countEl && countEl.textContent === `(${expected})` && items.length > 0);
+        },
+        { timeout: 15000 },
+        expectedNewsletters
+      );
+    } catch (err) {
+      problems.push(`PAARAgraphs deferred shards did not settle to (${expectedNewsletters}) results`);
+    }
+
+    for (const shardPath of deferredShardPaths) {
+      if (!loadedShards.has(shardPath)) {
+        problems.push(`expected deferred shard ${shardPath} to be fetched`);
+      }
+    }
+
+    const details = await page.evaluate(() => {
+      const chip = document.querySelector('.search-filters button.search-filter[data-section="newsletters"]');
+      const chipCountText = chip ? (chip.querySelector(".search-filter-count") || {}).textContent || "" : "";
+      const chipPressed = chip ? chip.getAttribute("aria-pressed") : null;
+      const items = [...document.querySelectorAll(".search-results li.search-result")];
+      const badTitles = [];
+      const badPages = [];
+      const badDirectLinks = [];
+      const singlePageWithPills = [];
+      let hasTofuGlyphs = false;
+      let excerptPillCount = 0;
+
+      for (const li of items) {
+        if (/[\uE000-\uF8FF\uFFFC\uFFFD]/.test(li.textContent || "")) {
+          hasTofuGlyphs = true;
+        }
+        const titleLink = li.querySelector("a.search-result-title");
+        const href = titleLink ? titleLink.getAttribute("href") || "" : "";
+        if (
+          !titleLink ||
+          titleLink.getAttribute("target") !== "_blank" ||
+          titleLink.getAttribute("rel") !== "noopener noreferrer" ||
+          !href.startsWith("https://docs.google.com/viewer?url=") ||
+          href.includes("#hl=")
+        ) {
+          badTitles.push(href || "<missing title link>");
+        }
+
+        const pageBadge = li.querySelector(".search-result-page");
+        const pageText = pageBadge ? pageBadge.textContent.trim() : "";
+        if (!/^Pages? \d+(?:, \d+)*$/.test(pageText)) {
+          badPages.push(pageText || "<missing .search-result-page>");
+        }
+
+        const direct = li.querySelector("a.search-result-direct-pdf");
+        const directHref = direct ? direct.getAttribute("href") || "" : "";
+        if (
+          !direct ||
+          direct.textContent.trim() !== "Direct PDF" ||
+          direct.getAttribute("target") !== "_blank" ||
+          direct.getAttribute("rel") !== "noopener noreferrer" ||
+          !directHref.startsWith("https://github.com/") ||
+          !directHref.endsWith(".pdf?raw=true") ||
+          directHref.includes("#hl=")
+        ) {
+          badDirectLinks.push(directHref || "<missing .search-result-direct-pdf>");
+        }
+
+        const pills = [...li.querySelectorAll(".search-excerpt-page")];
+        if (/^Page \d+$/.test(pageText) && pills.length > 0) {
+          singlePageWithPills.push(`${titleLink ? titleLink.textContent.trim() : "result"} (${pageText})`);
+        }
+        for (const pill of pills) {
+          if (/^p\. \d+$/.test(pill.textContent.trim())) excerptPillCount++;
+        }
+      }
+
+      return {
+        chipCountText,
+        chipPressed,
+        itemCount: items.length,
+        badTitles,
+        badPages,
+        badDirectLinks,
+        singlePageWithPills,
+        hasTofuGlyphs,
+        excerptPillCount,
+      };
+    });
+
+    if (details.chipPressed !== "true" || details.chipCountText !== `(${expectedNewsletters})`) {
+      problems.push(
+        `expected active PAARAgraphs filter chip (${expectedNewsletters}), got pressed=${details.chipPressed} count=${details.chipCountText}`
+      );
+    }
+    if (details.itemCount !== 10) {
+      problems.push(`expected 10 PAARAgraphs results on page 1, got ${details.itemCount}`);
+    }
+    if (details.badTitles.length) {
+      problems.push(`invalid PAARAgraphs viewer link(s): ${details.badTitles.slice(0, 3).join(", ")}`);
+    }
+    if (details.badPages.length) {
+      problems.push(`invalid .search-result-page badge(s): ${details.badPages.slice(0, 3).join(", ")}`);
+    }
+    if (details.badDirectLinks.length) {
+      problems.push(`invalid .search-result-direct-pdf link(s): ${details.badDirectLinks.slice(0, 3).join(", ")}`);
+    }
+    if (details.singlePageWithPills.length) {
+      problems.push(
+        `single-page result(s) should not repeat .search-excerpt-page pills: ${details.singlePageWithPills.slice(0, 3).join(", ")}`
+      );
+    }
+    if (details.hasTofuGlyphs) {
+      problems.push("PAARAgraphs search results contain Private Use Area / replacement tofu glyphs (U+E000..U+F8FF)");
+    }
+    if (details.excerptPillCount < 2) {
+      problems.push(`expected multi-page .search-excerpt-page (p. N) pills on page 1, got ${details.excerptPillCount}`);
+    }
+
+    await runA11yAndMobileChecks(page, problems);
+    await page.close();
+  } catch (err) {
+    problems.push(`could not check PAARAgraphs search results: ${err.message}`);
+  } finally {
+    await context.close();
+  }
+  return problems.map((p) => (p.startsWith("(") ? `${url} ${p}` : `${url}: ${p}`));
+}
+
+async function checkPaaragraphsSearchOverlay(browser, origin) {
+  const url = "/index.html";
+  const query = "EL750B";
+  const label = `${url} (PAARAgraphs search overlay)`;
+  const problems = [];
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport(DESKTOP_VIEWPORT);
+    await page.evaluateOnNewDocument(() => {
+      try {
+        localStorage.setItem("paara-theme", "light");
+      } catch (e) {
+        // Ignore; the page falls back to light.
+      }
+    });
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const local = req.url().startsWith(origin) || req.url().startsWith("data:");
+      local ? req.continue() : req.abort("blockedbyclient");
+    });
+    page.on("pageerror", (err) => {
+      const message = String(err.message || err);
+      if (!IGNORED_ERRORS.some((re) => re.test(message))) problems.push(`JavaScript error: ${message}`);
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(origin) && res.status() >= 400) problems.push(`${res.status()} for ${res.url().slice(origin.length)}`);
+    });
+
+    await page.goto(origin + url, { waitUntil: "load", timeout: 60000 });
+    const input = await page.$("#top-search-input");
+    if (!input) {
+      problems.push("#top-search-input not found on /index.html");
+      await page.close();
+      return problems.map((p) => `${label}: ${p}`);
+    }
+
+    await input.click();
+    await page.type("#top-search-input", query);
+    try {
+      await page.waitForSelector(".site-search-overlay:not([hidden]) a.site-search-option .search-result-page", {
+        timeout: 15000,
+      });
+    } catch (err) {
+      problems.push(
+        `PAARAgraphs overlay option did not render for '${query}' (.site-search-overlay a.site-search-option .search-result-page not found)`
+      );
+    }
+
+    const overlayCheck = await page.evaluate(() => {
+      const options = [...document.querySelectorAll(".site-search-overlay:not([hidden]) a.site-search-option")];
+      const nestedAnchors = options.reduce((sum, opt) => sum + opt.querySelectorAll("a").length, 0);
+      const pgOpt = options.find((opt) => opt.querySelector(".search-result-page"));
+      if (!pgOpt) {
+        return { found: false, nestedAnchors };
+      }
+      const href = pgOpt.getAttribute("href") || "";
+      const pageBadge = pgOpt.querySelector(".search-result-page");
+      return {
+        found: true,
+        nestedAnchors,
+        href,
+        target: pgOpt.getAttribute("target"),
+        rel: pgOpt.getAttribute("rel"),
+        pageText: pageBadge ? pageBadge.textContent.trim() : "",
+        hasDirectPdf: Boolean(pgOpt.querySelector(".search-result-direct-pdf")),
+      };
+    });
+
+    if (overlayCheck.nestedAnchors !== 0) {
+      problems.push(`expected 0 nested <a> elements inside <a role="option">, got ${overlayCheck.nestedAnchors}`);
+    }
+    if (overlayCheck.found) {
+      if (
+        overlayCheck.target !== "_blank" ||
+        overlayCheck.rel !== "noopener noreferrer" ||
+        !overlayCheck.href.startsWith("https://docs.google.com/viewer?url=") ||
+        overlayCheck.href.includes("#hl=")
+      ) {
+        problems.push(
+          `invalid PAARAgraphs overlay option link attributes: href=${overlayCheck.href} target=${overlayCheck.target} rel=${overlayCheck.rel}`
+        );
+      }
+      if (!/^Pages? \d+(?:, \d+)*$/.test(overlayCheck.pageText)) {
+        problems.push(`invalid overlay .search-result-page text: ${overlayCheck.pageText}`);
+      }
+      if (overlayCheck.hasDirectPdf) {
+        problems.push('unexpected .search-result-direct-pdf inside combobox <a role="option">');
+      }
+    }
+
+    await runA11yAndMobileChecks(page, problems, async () => {
+      const stillOpen = await page.evaluate(() =>
+        Boolean(document.querySelector(".site-search-overlay:not([hidden]) a.site-search-option .search-result-page"))
+      );
+      if (!stillOpen) {
+        await page.waitForSelector("#top-search-input", { timeout: 5000 });
+        const currentVal = await page.evaluate(() => (document.getElementById("top-search-input") || {}).value || "");
+        await page.click("#top-search-input");
+        if (currentVal !== query) {
+          await page.evaluate(() => {
+            const el = document.getElementById("top-search-input");
+            if (el) el.value = "";
+          });
+          await page.type("#top-search-input", query);
+        } else {
+          await page.evaluate(() => {
+            const el = document.getElementById("top-search-input");
+            if (el) el.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+        }
+        try {
+          await page.waitForSelector(".site-search-overlay:not([hidden]) a.site-search-option .search-result-page", {
+            timeout: 15000,
+          });
+        } catch (err) {
+          problems.push("(phone): PAARAgraphs overlay did not reopen at 375px");
+        }
+      }
+    });
+
+    await page.close();
+  } catch (err) {
+    problems.push(`could not check PAARAgraphs search overlay: ${err.message}`);
+  } finally {
+    await context.close();
+  }
+  return problems.map((p) => (p.startsWith("(") ? `${label} ${p}` : `${label}: ${p}`));
+}
+
+async function checkBooleanAndPhraseSearch(browser, origin) {
+  const label = "/search.html (boolean, phrase, exclude, partial fallback)";
+  const problems = [];
+
+  let deferredShardPaths = [];
+  try {
+    const searchDir = path.join(SITE, "assets", "data", "search");
+    const manifest = JSON.parse(fs.readFileSync(path.join(searchDir, "manifest.json"), "utf8"));
+    deferredShardPaths = (manifest.shards || [])
+      .filter((s) => s.kind === "deferred")
+      .map((s) => `/assets/data/search/${s.url}`);
+  } catch (err) {
+    problems.push(`could not read search manifest: ${err.message}`);
+  }
+
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport(DESKTOP_VIEWPORT);
+    await page.evaluateOnNewDocument(() => {
+      try {
+        localStorage.setItem("paara-theme", "light");
+      } catch (e) {
+        // Ignore; the page falls back to light.
+      }
+    });
+    const loadedShards = new Set();
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const local = req.url().startsWith(origin) || req.url().startsWith("data:");
+      local ? req.continue() : req.abort("blockedbyclient");
+    });
+    page.on("pageerror", (err) => {
+      const message = String(err.message || err);
+      if (!IGNORED_ERRORS.some((re) => re.test(message))) problems.push(`JavaScript error: ${message}`);
+    });
+    page.on("response", (res) => {
+      if (!res.url().startsWith(origin)) return;
+      const pathname = res.url().slice(origin.length);
+      if (res.status() >= 400) {
+        problems.push(`${res.status()} for ${pathname}`);
+      } else if (pathname.startsWith("/assets/data/search/paaragraphs-")) {
+        loadedShards.add(pathname);
+      }
+    });
+
+    async function submitSearchQuery(q) {
+      await page.evaluate((nextQuery) => {
+        const input = document.getElementById("search-page-input");
+        const form = document.querySelector(".search-page-form");
+        input.value = nextQuery;
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      }, q);
+      return page.evaluate(() => {
+        const statusText = (document.querySelector(".search-status") || {}).textContent || "";
+        const allCountEl = document.querySelector(
+          '.search-filters:not([hidden]) button.search-filter[data-section="all"] .search-filter-count'
+        );
+        let totalCount = 0;
+        if (allCountEl) {
+          const m = /\((\d+)\)/.exec(allCountEl.textContent || "");
+          if (m) totalCount = parseInt(m[1], 10);
+        } else {
+          const mOf = /\bof (\d+) (?:results|partial matches)\b/.exec(statusText);
+          const mDirect = /^(\d+) (?:results?|partial match(?:es)?)\b/.exec(statusText);
+          if (mOf) totalCount = parseInt(mOf[1], 10);
+          else if (mDirect) totalCount = parseInt(mDirect[1], 10);
+        }
+        const hrefs = [...document.querySelectorAll(".search-results li.search-result a.search-result-title")].map(
+          (a) => a.getAttribute("href") || ""
+        );
+        return { totalCount, statusText, hrefs };
+      });
+    }
+
+    // Load /search.html and wait until all deferred PAARAgraphs shards have settled.
+    await page.goto(`${origin}/search.html?q=repeater+dmr`, { waitUntil: "load", timeout: 60000 });
+    await page.waitForFunction(
+      () =>
+        Boolean(
+          document.querySelector('.search-filters button.search-filter[data-section="newsletters"]') &&
+            document.querySelectorAll(".search-results li.search-result").length > 0
+        ),
+      { timeout: 15000 }
+    );
+    const waitStart = Date.now();
+    while (deferredShardPaths.some((p) => !loadedShards.has(p)) && Date.now() - waitStart < 10000) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+
+    // 1. AND-by-default vs OR disjunction: `repeater dmr` < `repeater OR dmr`
+    const andRes = await submitSearchQuery("repeater dmr");
+    const orRes = await submitSearchQuery("repeater OR dmr");
+    if (!(andRes.totalCount > 0 && andRes.totalCount < orRes.totalCount)) {
+      problems.push(
+        `expected AND-by-default count ('repeater dmr' = ${andRes.totalCount}) < OR count ('repeater OR dmr' = ${orRes.totalCount})`
+      );
+    }
+
+    // 2. -exclude: `repeater -dmr` excludes /pages/dmr-and-fm-repeaters.html & omits -dmr from #hl=,
+    //    while hyphenated model `IC-7300` still matches /loan.html.
+    const exRes = await submitSearchQuery("repeater -dmr");
+    if (exRes.totalCount <= 0 || exRes.totalCount >= orRes.totalCount) {
+      problems.push(`unexpected hit count for 'repeater -dmr': ${exRes.totalCount} (OR count=${orRes.totalCount})`);
+    }
+    if (exRes.hrefs.some((h) => h.includes("/pages/dmr-and-fm-repeaters.html"))) {
+      problems.push("'repeater -dmr' did not exclude /pages/dmr-and-fm-repeaters.html");
+    }
+    const internalExcludeHrefs = exRes.hrefs.filter((h) => h.startsWith("/"));
+    if (
+      !internalExcludeHrefs.length ||
+      internalExcludeHrefs.some((h) => !h.includes("#hl=") || /dmr/i.test(h.split("#")[1] || ""))
+    ) {
+      problems.push(
+        `expected internal #hl= links for 'repeater -dmr' to omit excluded term 'dmr', got ${internalExcludeHrefs.slice(0, 3).join(", ")}`
+      );
+    }
+
+    const modelRes = await submitSearchQuery("IC-7300");
+    if (!modelRes.hrefs.some((h) => h.startsWith("/loan.html#"))) {
+      problems.push(`expected hyphenated model 'IC-7300' to match /loan.html, got ${modelRes.hrefs.slice(0, 3).join(", ")}`);
+    }
+
+    // 3. Explicit uppercase AND with unmatched term yields 0 hits (no partial fallback).
+    const strictZero = await submitSearchQuery("repeater AND zzznonexistent");
+    if (strictZero.totalCount !== 0 || strictZero.hrefs.length !== 0 || !strictZero.statusText.startsWith("No results for")) {
+      problems.push(
+        `expected 0 hits for explicit 'repeater AND zzznonexistent', got count=${strictZero.totalCount} status='${strictZero.statusText}'`
+      );
+    }
+
+    // 4. "exact phrase" matching + clicking through to target HTML #hl= highlighting without broken quote syntax.
+    const phraseRes = await submitSearchQuery('"radio loan"');
+    const loanHref = phraseRes.hrefs.find((h) => h.startsWith("/loan.html#"));
+    if (!loanHref) {
+      problems.push(`expected '"radio loan"' to match /loan.html, got ${phraseRes.hrefs.slice(0, 3).join(", ")}`);
+    } else {
+      if (loanHref.includes('"') || /%22/i.test(loanHref)) {
+        problems.push(`expected clean #hl= hash without raw quotes for '"radio loan"', got ${loanHref}`);
+      }
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: "load", timeout: 30000 }),
+        page.click('.search-results li.search-result a.search-result-title[href^="/loan.html#"]'),
+      ]);
+      try {
+        await page.waitForSelector(".search-highlight-bar:not([hidden])", { timeout: 10000 });
+        await page.waitForSelector("mark.search-page-hit", { timeout: 10000 });
+      } catch (err) {
+        problems.push(`phrase click-through to ${loanHref} did not render in-page highlights`);
+      }
+      const hlInfo = await page.evaluate(() => {
+        const summary = (document.querySelector(".search-highlight-summary") || {}).textContent || "";
+        const marks = [...document.querySelectorAll("mark.search-page-hit")].map((m) =>
+          (m.textContent || "").replace(/\s+/g, " ").trim().toLowerCase()
+        );
+        return { summary, marks };
+      });
+      if (!hlInfo.summary.includes("\u201cradio loan\u201d") || hlInfo.summary.includes('"')) {
+        problems.push(`expected clean phrase highlight summary for 'radio loan', got '${hlInfo.summary}'`);
+      }
+      if (!hlInfo.marks.length || hlInfo.marks.some((m) => m !== "radio loan")) {
+        problems.push(`expected in-page phrase marks to match only 'radio loan', got [${hlInfo.marks.join(", ")}]`);
+      }
+    }
+
+    // 5. Partial-match fallback on /search.html: verify status + axe-core (light & dark) + 375px phone layout.
+    await page.goto(`${origin}/search.html?q=repeater+zzznonexistent`, { waitUntil: "load", timeout: 60000 });
+    try {
+      await page.waitForFunction(
+        () => {
+          const st = (document.querySelector(".search-status") || {}).textContent || "";
+          return (
+            st.includes("partial match") &&
+            st.includes("(no page matched every word)") &&
+            document.querySelectorAll(".search-results li.search-result").length > 0
+          );
+        },
+        { timeout: 15000 }
+      );
+    } catch (err) {
+      problems.push("partial-match fallback status did not render on /search.html?q=repeater+zzznonexistent");
+    }
+
+    await runA11yAndMobileChecks(page, problems);
+    await page.close();
+  } catch (err) {
+    problems.push(`could not check boolean/phrase search: ${err.message}`);
+  } finally {
+    await context.close();
+  }
+  return problems.map((p) => (p.startsWith("(") ? `${label} ${p}` : `${label}: ${p}`));
+}
+
+async function checkPartialFallbackOverlay(browser, origin) {
+  const url = "/index.html";
+  const query = "repeater zzznonexistent";
+  const label = `${url} (partial-match search overlay)`;
+  const problems = [];
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport(DESKTOP_VIEWPORT);
+    await page.evaluateOnNewDocument(() => {
+      try {
+        localStorage.setItem("paara-theme", "light");
+      } catch (e) {
+        // Ignore; the page falls back to light.
+      }
+    });
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const local = req.url().startsWith(origin) || req.url().startsWith("data:");
+      local ? req.continue() : req.abort("blockedbyclient");
+    });
+    page.on("pageerror", (err) => {
+      const message = String(err.message || err);
+      if (!IGNORED_ERRORS.some((re) => re.test(message))) problems.push(`JavaScript error: ${message}`);
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(origin) && res.status() >= 400) problems.push(`${res.status()} for ${res.url().slice(origin.length)}`);
+    });
+
+    await page.goto(origin + url, { waitUntil: "load", timeout: 60000 });
+    const input = await page.$("#top-search-input");
+    if (!input) {
+      problems.push("#top-search-input not found on /index.html");
+      await page.close();
+      return problems.map((p) => `${label}: ${p}`);
+    }
+
+    await input.click();
+    await page.type("#top-search-input", query);
+    try {
+      await page.waitForSelector(".site-search-overlay:not([hidden]) .site-search-overlay-note:not([hidden])", {
+        timeout: 15000,
+      });
+      await page.waitForSelector(".site-search-overlay:not([hidden]) a.site-search-option", { timeout: 10000 });
+    } catch (err) {
+      problems.push("partial-match overlay note (.site-search-overlay-note:not([hidden])) did not render");
+    }
+
+    const noteCheck = await page.evaluate(() => {
+      const note = document.querySelector(".site-search-overlay:not([hidden]) .site-search-overlay-note:not([hidden])");
+      const listbox = document.querySelector('.site-search-overlay [role="listbox"]');
+      const seeAll = document.querySelector(".site-search-overlay a.site-search-see-all");
+      return {
+        noteText: note ? note.textContent.trim() : "",
+        insideListbox: Boolean(note && listbox && listbox.contains(note)),
+        seeAllText: seeAll ? seeAll.textContent.trim() : "",
+      };
+    });
+
+    if (!/partial matches/i.test(noteCheck.noteText)) {
+      problems.push(`expected .site-search-overlay-note to mention partial matches, got '${noteCheck.noteText}'`);
+    }
+    if (noteCheck.insideListbox) {
+      problems.push('.site-search-overlay-note must not be nested inside [role="listbox"]');
+    }
+    if (!/partial match/i.test(noteCheck.seeAllText)) {
+      problems.push(`expected .site-search-see-all to mention partial matches, got '${noteCheck.seeAllText}'`);
+    }
+
+    await runA11yAndMobileChecks(page, problems, async () => {
+      const stillOpen = await page.evaluate(() =>
+        Boolean(document.querySelector(".site-search-overlay:not([hidden]) .site-search-overlay-note:not([hidden])"))
+      );
+      if (!stillOpen) {
+        await page.waitForSelector("#top-search-input", { timeout: 5000 });
+        const currentVal = await page.evaluate(() => (document.getElementById("top-search-input") || {}).value || "");
+        await page.click("#top-search-input");
+        if (currentVal !== query) {
+          await page.evaluate(() => {
+            const el = document.getElementById("top-search-input");
+            if (el) el.value = "";
+          });
+          await page.type("#top-search-input", query);
+        } else {
+          await page.evaluate(() => {
+            const el = document.getElementById("top-search-input");
+            if (el) el.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+        }
+        try {
+          await page.waitForSelector(".site-search-overlay:not([hidden]) .site-search-overlay-note:not([hidden])", {
+            timeout: 15000,
+          });
+        } catch (err) {
+          problems.push("(phone): partial-match overlay note did not reopen at 375px");
+        }
+      }
+    });
+
+    await page.close();
+  } catch (err) {
+    problems.push(`could not check partial-match search overlay: ${err.message}`);
+  } finally {
+    await context.close();
+  }
+  return problems.map((p) => (p.startsWith("(") ? `${label} ${p}` : `${label}: ${p}`));
+}
+
 async function checkSearchHighlight(browser, origin) {
   const url = "/officers.html#hl=kn6";
   const problems = [];
@@ -428,10 +1048,11 @@ async function checkSearchHighlight(browser, origin) {
 async function main() {
   const pages = listPages(SITE).sort();
   const server = await serve();
-  const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await puppeteer.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
-
+  let browser;
   const failures = [];
+  try {
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    browser = await puppeteer.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
 
   // Verify that a stored dark-theme preference initializes dark mode on page load.
   const initContext = await browser.createBrowserContext();
@@ -480,6 +1101,12 @@ async function main() {
     for (const problem of await checkSearchResults(browser, origin)) {
       failures.push(problem);
     }
+    for (const problem of await checkPaaragraphsSearchResults(browser, origin)) {
+      failures.push(problem);
+    }
+    for (const problem of await checkBooleanAndPhraseSearch(browser, origin)) {
+      failures.push(problem);
+    }
   } else {
     failures.push("/search.html: expected search page to exist in _site");
   }
@@ -487,6 +1114,12 @@ async function main() {
   // Verify live top-bar search overlay on /index.html (light, dark, and 375px phone width).
   if (pages.includes("/index.html")) {
     for (const problem of await checkSearchOverlay(browser, origin)) {
+      failures.push(problem);
+    }
+    for (const problem of await checkPaaragraphsSearchOverlay(browser, origin)) {
+      failures.push(problem);
+    }
+    for (const problem of await checkPartialFallbackOverlay(browser, origin)) {
       failures.push(problem);
     }
   }
@@ -498,8 +1131,10 @@ async function main() {
     }
   }
 
-  await browser.close();
-  server.close();
+  } finally {
+    if (browser) await browser.close();
+    server.close();
+  }
 
   failures.sort();
   for (const failure of failures) console.log(failure);

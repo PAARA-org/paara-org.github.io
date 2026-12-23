@@ -46,15 +46,30 @@ jobs:
         run: |
           set -euo pipefail
           result_file="$(mktemp)"
+          plan_file="$(mktemp)"
           body_file=""
-          trap 'rm -f "$result_file" ${body_file:+"$body_file"}' EXIT
+          trap 'rm -f "$result_file" "$plan_file" ${body_file:+"$body_file"}' EXIT
 
           go run ./script/sync-newsletter -json > "$result_file"
           cat "$result_file"
 
           changed_json="$(jq -r '.changed' "$result_file")"
-          if [ "$changed_json" != "true" ] || [ -z "$(git status --porcelain -- _data/newsletters.json)" ]; then
-            echo "No changes to _data/newsletters.json."
+          python3 -B ./script/sync-paaragraphs-text.py --dry-run --json > "$plan_file"
+          cat "$plan_file"
+
+          needs_fetch="$(jq -r '(.fetched | length) > 0' "$plan_file")"
+          needs_prune="$(jq -r '(.pruned | length) > 0' "$plan_file")"
+
+          if [ "$changed_json" = "true" ] || [ "$needs_fetch" = "true" ] || [ "$needs_prune" = "true" ]; then
+            if [ "$needs_fetch" = "true" ] && ! command -v pdftotext >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends poppler-utils
+            fi
+            python3 -B ./script/sync-paaragraphs-text.py
+          fi
+
+          if [ -z "$(git status --porcelain -- _data/newsletters.json _data/paaragraphs)" ]; then
+            echo "No changes to _data/newsletters.json or _data/paaragraphs."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -67,6 +82,8 @@ jobs:
             title="Add ${added_list} PAARAgraphs"
           elif [ "$added_count" -gt 3 ] && [ "$removed_count" -eq 0 ]; then
             title="Add ${added_count} new PAARAgraphs issues"
+          elif [ "$changed_json" != "true" ]; then
+            title="Sync PAARAgraphs search text corpus"
           else
             title="Update PAARAgraphs newsletter archive"
           fi
@@ -74,7 +91,7 @@ jobs:
 
           body_file="$(mktemp)"
           {
-            echo 'Updates `_data/newsletters.json` to match the issues currently published in [PAARA-org/PAARAgraphs](https://github.com/PAARA-org/PAARAgraphs).'
+            echo 'Updates `_data/newsletters.json` and `_data/paaragraphs/` to match the issues currently published in [PAARA-org/PAARAgraphs](https://github.com/PAARA-org/PAARAgraphs).'
             if [ "$added_count" -gt 0 ]; then
               echo
               echo "### Added"
@@ -127,7 +144,7 @@ jobs:
           git config user.email "$bot_email"
 
           git checkout -B auto/update-newsletter
-          git add _data/newsletters.json
+          git add _data/newsletters.json _data/paaragraphs
           git commit -m "$PR_TITLE"
           git push --force origin auto/update-newsletter
 

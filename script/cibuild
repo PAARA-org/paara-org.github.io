@@ -4,7 +4,7 @@ set -e
 
 bundle exec jekyll build
 python3 -B script/build-search-index.py
-python3 -B -m unittest script/test_build_search_index.py
+python3 -B -m unittest script/test_build_search_index.py script/test_sync_paaragraphs_text.py
 # Internal links and HTML only; external links are checked weekly by
 # script/check-external-links. PayPal's SDK is dynamic and cannot carry SRI.
 bundle exec htmlproofer ./_site --disable-external --check-html --check-sri --url-ignore "/paypal\.com/" \
