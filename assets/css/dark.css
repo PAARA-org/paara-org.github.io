@@ -35,6 +35,7 @@
   .newsletter-missing-mobile,
   .meetings-toolbar,
   .meetings-year-chevron,
+  .membership-callout-actions,
   .sr-only {
     display: none;
   }
@@ -660,4 +661,65 @@ html[data-theme="dark"] .meetings-video-badge {
   color: #8cc4f7;
   background-color: #1c2736;
   border-color: #2c3f56;
+}
+
+/* MEMBERSHIP CALLOUT (style.scss) */
+
+html[data-theme="dark"] .membership-callout {
+  background-color: #19222d;
+  border-color: #2c3e52;
+  border-left-color: #6cb0f0;
+}
+
+html[data-theme="dark"] .membership-callout-eyebrow {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .membership-callout-title {
+  color: #e6e9ee;
+}
+
+html[data-theme="dark"] .membership-callout-meta {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] #main-content .membership-callout-meta a {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content .membership-callout-meta a:hover {
+  color: #c9e2fb;
+}
+
+html[data-theme="dark"] #main-content .membership-callout-meta a:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content a.membership-callout-primary {
+  color: #0d1b2a;
+  background-color: #6cb0f0;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.membership-callout-primary:hover {
+  color: #0d1b2a;
+  background-color: #8cc4f7;
+  border-color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content a.membership-callout-secondary {
+  color: #8cc4f7;
+  background-color: transparent;
+  border-color: #364b63;
+}
+
+html[data-theme="dark"] #main-content a.membership-callout-secondary:hover {
+  color: #c9e2fb;
+  background-color: #233142;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.membership-callout-primary:focus-visible,
+html[data-theme="dark"] #main-content a.membership-callout-secondary:focus-visible {
+  outline-color: #8cc4f7;
 }

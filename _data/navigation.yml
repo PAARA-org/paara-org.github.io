@@ -17,6 +17,9 @@
       link: /meeting-info.html
 - name: Membership
   link: /membership.html
+  children:
+    - name: Renew / Pay Dues
+      link: /membership/pay.html
 - name: Badges
   link: /badges.html
 - name: Nets
@@ -33,6 +36,18 @@
   link: /ontheair.html
 - name: Resources
   link: /resources.html
+  active_path: /pages/res-
+  children:
+    - name: Frequency Listings
+      link: /pages/res-freqlist.html
+    - name: 2m Band Plan
+      link: /pages/res-2mfreq.html
+    - name: Simplex Operations
+      link: /pages/res-simplex.html
+    - name: Ham Tests & Training
+      link: /pages/res-hamtest.html
+    - name: Club Equipment
+      link: /pages/paara-equipment.html
 - name: Setup Guides
   link: /setup-guides/
   active_path: /setup-guides/

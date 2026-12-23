@@ -2,6 +2,17 @@
 layout: default
 ---
 
+<div class="membership-callout membership-callout--compact" role="region" aria-label="PAARA membership renewal and information">
+  <div class="membership-callout-body">
+    <div class="membership-callout-title">Renew or Join PAARA</div>
+    <div class="membership-callout-meta">$25/year primary &middot; $6/year family &middot; First year complimentary for <a href="/newham.html">new hams</a></div>
+  </div>
+  <div class="membership-callout-actions">
+    <a class="membership-callout-primary" href="/membership/pay.html">Renew Membership</a>
+    <a class="membership-callout-secondary" href="/membership.html">Join / Info</a>
+  </div>
+</div>
+
 {% include meeting-short.md %}{% include zoom-details.md %}
 
 For more information, visit the [meetings page](/meetings.html).

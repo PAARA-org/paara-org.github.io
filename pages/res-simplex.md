@@ -1,8 +1,8 @@
 # Simplex Operations
 
-Because a repeater can only support one conversation at a time, it is important that you refrain from monopolizing its time.If all parties talking are close enough to communicate without the repeater, then you should move to a simplex frequency. You can check by pressing the reverse button on your radio, or whatever key sequence swaps the input and output frequencies. But which simplex frequency? Many seem to default to using the national FM calling frequencies—highlighted in the table below—but the calling frequencies are not meant for long QSOs, so they should not be the first choice. They may be appropriate for the type of communications characterized by short, disconnected tidbits (such as a talk-in) and for emergency and traffic alerts, but not much else. Given the reccomended spacing between channels used in California, the national [ARRL band plans](http://www.arrl.org/FandES/field/regulations/bandplan.html){:target="_blank"}, and the [NARCC band plans](https://www.narcc.org/Rptr_Lists/Bandplan.html){:target="_blank"} used in Northern California, we are left with the list of simplex frequencies shown in Table 1. The bands listed here may have different band plans in other states (and in Southern California), so please check the appropriate sources when travelling outside of this area.
+Because a repeater can only support one conversation at a time, it is important that you refrain from monopolizing its time. If all parties talking are close enough to communicate without the repeater, then you should move to a simplex frequency. You can check by pressing the reverse button on your radio, or whatever key sequence swaps the input and output frequencies. But which simplex frequency? Many seem to default to using the national FM calling frequencies—highlighted in the table below—but the calling frequencies are not meant for long QSOs, so they should not be the first choice. They may be appropriate for the type of communications characterized by short, disconnected tidbits (such as a talk-in) and for emergency and traffic alerts, but not much else. Given the recommended spacing between channels used in California, the national [ARRL band plans](https://www.arrl.org/band-plan){:target="_blank"}, and the [NARCC band plans](https://www.narcc.org/Rptr_Lists/Bandplan.html){:target="_blank"} used in Northern California, we are left with the list of simplex frequencies shown in Table 1. The bands listed here may have different band plans in other states (and in Southern California), so please check the appropriate sources when travelling outside of this area.
 
-Channel|10 m [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#10m){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/10M%20chart-200705081.pdf){:target="_blank"}|6 m [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#6m){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/6M%20chart-200705081.pdf){:target="_blank"}|2 m [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#2m){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/2Mchart-20080107.pdf){:target="_blank"}|1.25 m [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#1.25m){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/1.25Mchart-200705081.pdf){:target="_blank"}|70 cm [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#70cm){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/70cmchart-20070507-1.pdf){:target="_blank"}|33cm [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#33cm){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/Bandplan.html){:target="_blank"}|23 cm [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#23cm){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/Bandplan.html){:target="_blank"}|13 cm [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#2300){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/Bandplan.html)
+Ch.|10 m [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/10M%20chart-200705081.pdf){:target="_blank"}|6 m [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/6M%20chart-200705081.pdf){:target="_blank"}|2 m [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/2Mchart-20080107.pdf){:target="_blank"}|1.25 m [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/1.25Mchart-200705081.pdf){:target="_blank"}|70 cm [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/70cmchart-20070507-1.pdf){:target="_blank"}|33 cm [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/Bandplan.html){:target="_blank"}|23 cm [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/Bandplan.html){:target="_blank"}|13 cm [ARRL](https://www.arrl.org/band-plan){:target="_blank"} [NARCC](https://www.narcc.org/Rptr_Lists/Bandplan.html){:target="_blank"}
 --|--|--|--|--|--|--|--|--
 1|**29.600**|51.50|146.400|223.400|441.000| |1294.000|2305.000
 2| |51.52|146.415|223.420|**446.000**| |1294.025|2305.025
@@ -45,6 +45,7 @@ Channel|10 m [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#1
 39| | | | | | |1294.950|2305.950
 40| | | | | | |1294.975|2305.975
 41| | | | | | |1295.000|2306.000
+{: .simplex-table}
 
 
 ## 2 Meter Note
@@ -54,4 +55,13 @@ Channel|10 m [ARRL](http://www.arrl.org/FandES/field/regulations/bandplan.html#1
     * `North`: California–Oregon border
     * `East`: The Nevada state line and southward along the summit of the Sierra Nevada range to Tehachapi pass. Thence Southwest to the ridge line of the Sierra Madre range near Frazier Park, thence westward along the ridge line to the Pacific Ocean at a point between Santa Maria and San Luis Obispo near Pismo Beach.
     * `West`: The Pacific Ocean to the radio horizon.
+
+## Related Pages
+
+* [Repeater & Frequency Listings](/pages/res-freqlist.html)
+* [SF Bay Area 2m Frequencies and Usage](/pages/res-2mfreq.html)
+
+---
+
+[← Back to Resources](/resources.html)
 

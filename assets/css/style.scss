@@ -87,6 +87,24 @@ a.sidebar-sublink.current {
   text-decoration-color: black;
 }
 
+/* Keep desktop sidebar sublinks clear of #main-content heading "//" prefixes
+   that protrude left into aside#sidebar. Mobile drawer overrides stay intact. */
+aside#sidebar .sidebar-sublinks {
+  box-sizing: border-box;
+  margin-left: 4px;
+  padding-left: 8px;
+  padding-right: 38px;
+}
+
+aside#sidebar a.sidebar-sublink {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+aside#sidebar a.sidebar-sublink.current {
+  font-size: 14.5px;
+}
+
 .mobile-navigation-bar,
 .mobile-drawer:not([open]) {
   display: none;
@@ -310,6 +328,104 @@ iframe[src*="youtube.com/embed"] {
 
 #main-content table a:hover {
   color: #174a7e;
+}
+
+/* PAARAphernalia equipment inventory tables (layout only; colors inherit light/dark table rules). */
+#main-content table.equipment-table th:first-child,
+#main-content table.equipment-table td:first-child {
+  min-width: 175px;
+}
+
+#main-content table.equipment-table td:first-child img {
+  display: block;
+  width: 120px;
+  max-width: none;
+  height: auto;
+  margin-top: 6px;
+  border-radius: 3px;
+}
+
+#main-content table.equipment-spec-table th:first-child,
+#main-content table.equipment-spec-table td:first-child {
+  min-width: 125px;
+  white-space: nowrap;
+}
+
+@media only screen and (max-width: 767px) {
+  #main-content table.equipment-table th:first-child,
+  #main-content table.equipment-table td:first-child {
+    min-width: 145px;
+  }
+}
+
+/* Simplex frequency table (layout/typography only; colors inherit light/dark table rules). */
+#main-content table.simplex-table th,
+#main-content table.simplex-table td {
+  padding: 5px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content table.simplex-table th {
+  line-height: 1.3;
+}
+
+#main-content table.simplex-table th a {
+  display: block;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#main-content table.simplex-table th:first-child,
+#main-content table.simplex-table td:first-child {
+  text-align: center;
+}
+
+@media only screen and (min-width: 768px) {
+  #main-content table.simplex-table {
+    display: table;
+    width: 100%;
+  }
+}
+
+@media only screen and (min-width: 768px) and (max-width: 959px) {
+  #main-content table.simplex-table th,
+  #main-content table.simplex-table td {
+    padding: 5px 4px;
+    font-size: 12px;
+  }
+
+  #main-content table.simplex-table th a {
+    font-size: 11px;
+  }
+}
+
+/* Frequency usage tables (layout/typography only; colors inherit light/dark table rules). */
+#main-content table.freq-table th:first-child,
+#main-content table.freq-table td:first-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content table.freq-table-channels th:first-child,
+#main-content table.freq-table-channels td:first-child {
+  text-align: center;
+}
+
+#main-content table.freq-table-channels th:nth-child(2),
+#main-content table.freq-table-channels td:nth-child(2) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media only screen and (min-width: 768px) {
+  #main-content table.freq-table {
+    display: table;
+    width: 100%;
+  }
 }
 
 /* PAARAgraphs staff table. Dark mode overrides live in dark.css. */
@@ -886,7 +1002,9 @@ details.newsletter-decade[open] .newsletter-decade-chevron {
   .newsletter-toggle-all,
   .meetings-year-chevron,
   #main-content a.meetings-callout-link,
-  .meetings-toggle-all {
+  .meetings-toggle-all,
+  #main-content a.membership-callout-primary,
+  #main-content a.membership-callout-secondary {
     transition: none;
   }
 }
@@ -1358,5 +1476,160 @@ details.meetings-year[open] .meetings-year-chevron {
   #main-content a.meetings-topic {
     display: block;
     padding: 2px 0;
+  }
+}
+
+/* Membership quick-action callout (index.md, membership.md).
+   Dark mode overrides live in dark.css. */
+.membership-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 16px 18px;
+  margin: 16px 0 20px;
+  background-color: #f4f8fc;
+  border: 1px solid #c9ddf1;
+  border-left: 4px solid #2268b2;
+  border-radius: 6px;
+}
+
+.membership-callout--compact {
+  gap: 10px 16px;
+  padding: 12px 16px;
+  margin: 6px 0 18px;
+}
+
+.membership-callout-body {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.membership-callout-eyebrow {
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #174a7e;
+}
+
+.membership-callout-title {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1f2937;
+}
+
+.membership-callout--compact .membership-callout-title {
+  font-size: 17px;
+}
+
+.membership-callout-meta {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #4b5563;
+}
+
+#main-content .membership-callout-meta a {
+  color: #174a7e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#main-content .membership-callout-meta a:hover {
+  color: #0f355c;
+}
+
+#main-content .membership-callout-meta a:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.membership-callout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+#main-content a.membership-callout-primary,
+#main-content a.membership-callout-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  border-radius: 6px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#main-content a.membership-callout-primary {
+  padding: 10px 16px;
+  font-size: 14px;
+  color: #ffffff;
+  background-color: #2268b2;
+  border: 1px solid #2268b2;
+}
+
+#main-content a.membership-callout-primary:hover {
+  color: #ffffff;
+  background-color: #174a7e;
+  border-color: #174a7e;
+  text-decoration: none;
+}
+
+#main-content a.membership-callout-secondary {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #174a7e;
+  background-color: transparent;
+  border: 1px solid #b6cde6;
+}
+
+#main-content a.membership-callout-secondary:hover {
+  color: #174a7e;
+  background-color: #e4effa;
+  border-color: #2268b2;
+  text-decoration: none;
+}
+
+#main-content a.membership-callout-primary:focus-visible,
+#main-content a.membership-callout-secondary:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+}
+
+@media only screen and (max-width: 767px) {
+  .membership-callout {
+    padding: 14px;
+  }
+
+  .membership-callout--compact {
+    gap: 10px;
+    padding: 12px 14px;
+    margin: 4px 0 16px;
+  }
+
+  .membership-callout-actions {
+    width: 100%;
+  }
+
+  #main-content a.membership-callout-primary {
+    flex: 1 1 100%;
+  }
+
+  #main-content .membership-callout--compact a.membership-callout-primary {
+    flex: 1 1 auto;
+  }
+
+  #main-content a.membership-callout-secondary {
+    flex: 1 1 auto;
   }
 }
