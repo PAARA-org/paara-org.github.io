@@ -5,7 +5,12 @@ require "w3c_validators"
 require "net/http"
 
 MAX_VALIDATION_ATTEMPTS = 3
+REDIRECT_HTTP_STATUSES = (300..399).freeze
 RETRYABLE_HTTP_STATUSES = (500..599).freeze
+RETRYABLE_VALIDATOR_ERRORS = [
+  W3CValidators::ValidatorUnavailable,
+  W3CValidators::ParsingError
+].freeze
 RETRYABLE_NETWORK_ERRORS = [
   Net::OpenTimeout,
   Net::ReadTimeout,
@@ -33,12 +38,12 @@ def retryable_http_error?(error)
   return false unless error.respond_to?(:response) && error.response.respond_to?(:code)
 
   code = error.response.code.to_i
-  code == 429 || RETRYABLE_HTTP_STATUSES.cover?(code)
+  code == 429 || REDIRECT_HTTP_STATUSES.cover?(code) || RETRYABLE_HTTP_STATUSES.cover?(code)
 end
 
 def retryable_validation_error?(error)
   target = unwrap_validator_error(error)
-  return true if target.is_a?(W3CValidators::ValidatorUnavailable)
+  return true if RETRYABLE_VALIDATOR_ERRORS.any? { |klass| target.is_a?(klass) }
   return true if RETRYABLE_NETWORK_ERRORS.any? { |klass| target.is_a?(klass) }
 
   retryable_http_error?(target)
@@ -46,7 +51,12 @@ end
 
 def validation_error_message(error)
   target = unwrap_validator_error(error)
-  return "validator service returned #{target.response.code}" if target.respond_to?(:response) && target.response.respond_to?(:code)
+  if target.respond_to?(:response) && target.response.respond_to?(:code)
+    location = target.response["location"]
+    return "validator service returned #{target.response.code} (redirect to #{location})" if location && !location.empty?
+
+    return "validator service returned #{target.response.code}"
+  end
 
   "#{target.class}: #{target.message}"
 end
