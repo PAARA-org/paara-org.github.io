@@ -18,6 +18,8 @@ sudo apt install build-essential ruby-dev
 
 Open http://localhost:4000. Jekyll auto-regenerates on file changes — just save and refresh.
 
+`preview.sh` builds the site search index once at startup (when `python3` is available). Content edits while the server is running won't update search results; restart `./preview.sh` (or run `python3 -B script/build-search-index.py`) to refresh the search index.
+
 Options are passed to `jekyll serve`. To check the site on a phone or tablet on the same network, run
 
 ```sh

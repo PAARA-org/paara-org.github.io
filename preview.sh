@@ -27,4 +27,11 @@ if ! bundle check >/dev/null 2>&1; then
     bundle install
 fi
 
+if command -v python3 &>/dev/null && [[ -f script/build-search-index.py ]]; then
+    echo "Building initial site and search index..."
+    bundle exec jekyll build
+    python3 -B script/build-search-index.py
+    exec bundle exec jekyll serve --skip-initial-build "$@"
+fi
+
 exec bundle exec jekyll serve "$@"

@@ -173,6 +173,258 @@ async function checkPage(context, origin, url) {
   return problems;
 }
 
+async function runA11yAndMobileChecks(page, problems, afterViewportChange) {
+  // 1. Accessibility in light theme
+  await page.evaluate(AXE);
+  const lightViolations = await page.evaluate(async () => {
+    const result = await window.axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+      resultTypes: ["violations"],
+    });
+    return result.violations.map((v) => ({ id: v.id, help: v.help, targets: v.nodes.map((n) => n.target.join(" ")) }));
+  });
+  for (const v of lightViolations) {
+    const more = v.targets.length > 3 ? ` (+${v.targets.length - 3} more)` : "";
+    problems.push(`(light): ${v.id}: ${v.help} [${v.targets.slice(0, 3).join(", ")}${more}]`);
+  }
+
+  // 2. Accessibility in dark theme
+  await page.evaluate(() => {
+    const style = document.createElement("style");
+    style.id = "disable-transitions";
+    style.textContent = "*, *::before, *::after { transition: none !important; }";
+    document.head.appendChild(style);
+    document.documentElement.setAttribute("data-theme", "dark");
+  });
+  const darkViolations = await page.evaluate(async () => {
+    const result = await window.axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+      resultTypes: ["violations"],
+    });
+    return result.violations.map((v) => ({ id: v.id, help: v.help, targets: v.nodes.map((n) => n.target.join(" ")) }));
+  });
+  for (const v of darkViolations) {
+    const more = v.targets.length > 3 ? ` (+${v.targets.length - 3} more)` : "";
+    problems.push(`(dark): ${v.id}: ${v.help} [${v.targets.slice(0, 3).join(", ")}${more}]`);
+  }
+
+  // 3. Layout at phone width (375px)
+  await page.evaluate(() => {
+    document.documentElement.removeAttribute("data-theme");
+    const style = document.getElementById("disable-transitions");
+    if (style) style.remove();
+  });
+  await page.setViewport(PHONE_VIEWPORT);
+  if (afterViewportChange) await afterViewportChange();
+  const wide = await page.evaluate((targetWidth) => {
+    const width = Math.min(window.innerWidth, targetWidth);
+    if (document.documentElement.scrollWidth <= width + 1) return null;
+    const culprits = [...document.querySelectorAll("body *")].filter((el) => {
+      if (el.getBoundingClientRect().right <= width + 1) return false;
+      return ![...el.children].some((child) => child.getBoundingClientRect().right > width + 1);
+    });
+    return culprits.slice(0, 3).map((el) => el.outerHTML.slice(0, 100));
+  }, PHONE_VIEWPORT.width);
+  if (wide) problems.push(`(phone): scrolls sideways at ${PHONE_VIEWPORT.width}px: ${wide.join(" | ")}`);
+}
+
+async function checkSearchResults(browser, origin) {
+  const url = "/search.html?q=repeater";
+  const problems = [];
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport(DESKTOP_VIEWPORT);
+    await page.evaluateOnNewDocument(() => {
+      try {
+        localStorage.setItem("paara-theme", "light");
+      } catch (e) {
+        // Ignore; the page falls back to light.
+      }
+    });
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const local = req.url().startsWith(origin) || req.url().startsWith("data:");
+      local ? req.continue() : req.abort("blockedbyclient");
+    });
+    page.on("pageerror", (err) => {
+      const message = String(err.message || err);
+      if (!IGNORED_ERRORS.some((re) => re.test(message))) problems.push(`JavaScript error: ${message}`);
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(origin) && res.status() >= 400) problems.push(`${res.status()} for ${res.url().slice(origin.length)}`);
+    });
+
+    await page.goto(origin + url, { waitUntil: "load", timeout: 60000 });
+    try {
+      await page.waitForSelector(".search-results li a", { timeout: 10000 });
+    } catch (err) {
+      problems.push("search results did not render (.search-results li a not found)");
+    }
+
+    const stats = await page.evaluate(() => {
+      const results = document.querySelectorAll(".search-results li a").length;
+      const pagNav = document.querySelector("nav.search-pagination:not([hidden])");
+      const pagButtons = pagNav ? pagNav.querySelectorAll("button").length : 0;
+      const currentBtn = pagNav ? pagNav.querySelector('button[aria-current="page"]') : null;
+      return { results, hasPagination: Boolean(pagNav), pagButtons, hasCurrent: Boolean(currentBtn) };
+    });
+    if ((stats.results < 1 || stats.results > 10) && !problems.some((p) => p.includes("did not render"))) {
+      problems.push(`expected 1..10 search results on page 1 for q=repeater, got ${stats.results}`);
+    }
+    if (!stats.hasPagination) {
+      problems.push("expected visible nav.search-pagination:not([hidden]) for q=repeater");
+    } else if (stats.pagButtons < 4 || !stats.hasCurrent) {
+      problems.push(`expected Prev / numbered pages (with aria-current=\"page\") / Next in nav.search-pagination, got ${stats.pagButtons} button(s)`);
+    }
+
+    await runA11yAndMobileChecks(page, problems);
+    await page.close();
+  } catch (err) {
+    problems.push(`could not check search results page: ${err.message}`);
+  } finally {
+    await context.close();
+  }
+  return problems.map((p) => (p.startsWith("(") ? `${url} ${p}` : `${url}: ${p}`));
+}
+
+async function checkSearchOverlay(browser, origin) {
+  const url = "/index.html";
+  const label = `${url} (search overlay)`;
+  const problems = [];
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport(DESKTOP_VIEWPORT);
+    await page.evaluateOnNewDocument(() => {
+      try {
+        localStorage.setItem("paara-theme", "light");
+      } catch (e) {
+        // Ignore; the page falls back to light.
+      }
+    });
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const local = req.url().startsWith(origin) || req.url().startsWith("data:");
+      local ? req.continue() : req.abort("blockedbyclient");
+    });
+    page.on("pageerror", (err) => {
+      const message = String(err.message || err);
+      if (!IGNORED_ERRORS.some((re) => re.test(message))) problems.push(`JavaScript error: ${message}`);
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(origin) && res.status() >= 400) problems.push(`${res.status()} for ${res.url().slice(origin.length)}`);
+    });
+
+    await page.goto(origin + url, { waitUntil: "load", timeout: 60000 });
+    const input = await page.$("#top-search-input");
+    if (!input) {
+      problems.push("#top-search-input not found on /index.html");
+      await page.close();
+      return problems.map((p) => `${label}: ${p}`);
+    }
+
+    await input.click();
+    await page.type("#top-search-input", "repeater");
+    try {
+      await page.waitForSelector(".site-search-overlay:not([hidden]) a.site-search-option", { timeout: 10000 });
+    } catch (err) {
+      problems.push("overlay search results did not render (.site-search-overlay:not([hidden]) a.site-search-option not found)");
+    }
+
+    const optionCount = await page.evaluate(() => document.querySelectorAll(".site-search-overlay:not([hidden]) a.site-search-option").length);
+    if (optionCount === 0 && !problems.some((p) => p.includes("did not render"))) {
+      problems.push("expected at least 1 overlay result for 'repeater'");
+    }
+
+    await runA11yAndMobileChecks(page, problems, async () => {
+      // Switching to PHONE_VIEWPORT (isMobile/hasTouch) can reload or blur the page,
+      // clearing the input value. Re-enter the query if needed so we verify 375px layout
+      // with the live overlay open.
+      const stillOpen = await page.evaluate(() => Boolean(document.querySelector(".site-search-overlay:not([hidden])")));
+      if (!stillOpen) {
+        await page.waitForSelector("#top-search-input", { timeout: 5000 });
+        const currentVal = await page.evaluate(() => (document.getElementById("top-search-input") || {}).value || "");
+        await page.click("#top-search-input");
+        if (currentVal !== "repeater") {
+          await page.evaluate(() => {
+            const el = document.getElementById("top-search-input");
+            if (el) el.value = "";
+          });
+          await page.type("#top-search-input", "repeater");
+        } else {
+          await page.evaluate(() => {
+            const el = document.getElementById("top-search-input");
+            if (el) el.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+        }
+        try {
+          await page.waitForSelector(".site-search-overlay:not([hidden]) a.site-search-option", { timeout: 10000 });
+        } catch (err) {
+          problems.push("(phone): overlay did not reopen at 375px");
+        }
+      }
+    });
+
+    await page.close();
+  } catch (err) {
+    problems.push(`could not check search overlay: ${err.message}`);
+  } finally {
+    await context.close();
+  }
+  return problems.map((p) => (p.startsWith("(") ? `${label} ${p}` : `${label}: ${p}`));
+}
+
+async function checkSearchHighlight(browser, origin) {
+  const url = "/officers.html#hl=kn6";
+  const problems = [];
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport(DESKTOP_VIEWPORT);
+    await page.evaluateOnNewDocument(() => {
+      try {
+        localStorage.setItem("paara-theme", "light");
+      } catch (e) {
+        // Ignore; the page falls back to light.
+      }
+    });
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const local = req.url().startsWith(origin) || req.url().startsWith("data:");
+      local ? req.continue() : req.abort("blockedbyclient");
+    });
+    page.on("pageerror", (err) => {
+      const message = String(err.message || err);
+      if (!IGNORED_ERRORS.some((re) => re.test(message))) problems.push(`JavaScript error: ${message}`);
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(origin) && res.status() >= 400) problems.push(`${res.status()} for ${res.url().slice(origin.length)}`);
+    });
+
+    await page.goto(origin + url, { waitUntil: "load", timeout: 60000 });
+    try {
+      await page.waitForSelector(".search-highlight-bar:not([hidden])", { timeout: 10000 });
+      await page.waitForSelector("mark.search-page-hit", { timeout: 10000 });
+    } catch (err) {
+      problems.push("in-page search highlights did not render (.search-highlight-bar / mark.search-page-hit not found)");
+    }
+
+    const hitCount = await page.evaluate(() => document.querySelectorAll("mark.search-page-hit").length);
+    if (hitCount < 3 && !problems.some((p) => p.includes("did not render"))) {
+      problems.push(`expected at least 3 mark.search-page-hit elements for #hl=kn6, got ${hitCount}`);
+    }
+
+    await runA11yAndMobileChecks(page, problems);
+    await page.close();
+  } catch (err) {
+    problems.push(`could not check search highlights: ${err.message}`);
+  } finally {
+    await context.close();
+  }
+  return problems.map((p) => (p.startsWith("(") ? `${url} ${p}` : `${url}: ${p}`));
+}
+
 async function main() {
   const pages = listPages(SITE).sort();
   const server = await serve();
@@ -222,6 +474,30 @@ async function main() {
     }
   }
   await Promise.all(contexts.map((context) => worker(context)));
+
+  // Verify live search results rendering, accessibility (light & dark), and mobile layout.
+  if (pages.includes("/search.html")) {
+    for (const problem of await checkSearchResults(browser, origin)) {
+      failures.push(problem);
+    }
+  } else {
+    failures.push("/search.html: expected search page to exist in _site");
+  }
+
+  // Verify live top-bar search overlay on /index.html (light, dark, and 375px phone width).
+  if (pages.includes("/index.html")) {
+    for (const problem of await checkSearchOverlay(browser, origin)) {
+      failures.push(problem);
+    }
+  }
+
+  // Verify in-page #hl= match highlighting and toolbar on /officers.html (light, dark, and 375px).
+  if (pages.includes("/officers.html")) {
+    for (const problem of await checkSearchHighlight(browser, origin)) {
+      failures.push(problem);
+    }
+  }
+
   await browser.close();
   server.close();
 

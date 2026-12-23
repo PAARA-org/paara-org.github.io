@@ -11,3 +11,4 @@ node_modules/
 assets/vendor/
 sync-photos
 scripts/sync-photos
+__pycache__/

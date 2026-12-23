@@ -36,8 +36,21 @@
   .meetings-toolbar,
   .meetings-year-chevron,
   .membership-callout-actions,
+  .site-search-widget,
+  .search-page-form,
+  .search-filters,
+  .search-pagination,
+  .search-highlight-bar,
   .sr-only {
     display: none;
+  }
+
+  mark.search-page-hit,
+  mark.search-page-hit-active {
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    outline: none;
   }
 }
 .theme-toggle:hover {
@@ -722,4 +735,233 @@ html[data-theme="dark"] #main-content a.membership-callout-secondary:hover {
 html[data-theme="dark"] #main-content a.membership-callout-primary:focus-visible,
 html[data-theme="dark"] #main-content a.membership-callout-secondary:focus-visible {
   outline-color: #8cc4f7;
+}
+
+/* SITE SEARCH (style.scss, assets/js/search.js) */
+
+html[data-theme="dark"] .site-search-form {
+  background: transparent;
+}
+
+html[data-theme="dark"] .site-search-input,
+html[data-theme="dark"] .search-page-input {
+  color: #e6e9ee;
+  background-color: #1c2128;
+  border-color: #768390;
+}
+
+html[data-theme="dark"] .site-search-input::placeholder,
+html[data-theme="dark"] .search-page-input::placeholder {
+  color: #9aa4b2;
+}
+
+html[data-theme="dark"] .site-search-input:focus,
+html[data-theme="dark"] .search-page-input:focus {
+  border-color: #8cc4f7;
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] .site-search-submit,
+html[data-theme="dark"] .search-page-submit {
+  color: #0d1b2a;
+  background-color: #6cb0f0;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] .site-search-submit:hover,
+html[data-theme="dark"] .search-page-submit:hover {
+  color: #0d1b2a;
+  background-color: #8cc4f7;
+  border-color: #8cc4f7;
+}
+
+html[data-theme="dark"] form.search-page-form {
+  background-color: #19222d;
+  border-color: #2c3e52;
+}
+
+html[data-theme="dark"] .search-page-label,
+html[data-theme="dark"] #main-content p.search-status {
+  color: #e6e9ee;
+}
+
+html[data-theme="dark"] #main-content p.search-page-hint {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] .search-page-clear,
+html[data-theme="dark"] .search-filter,
+html[data-theme="dark"] .search-page-btn,
+html[data-theme="dark"] .search-highlight-btn {
+  color: #8cc4f7;
+  background-color: #1c2128;
+  border-color: #71859b;
+}
+
+html[data-theme="dark"] .search-page-clear:hover,
+html[data-theme="dark"] .search-filter:hover,
+html[data-theme="dark"] .search-page-btn:hover:not(:disabled),
+html[data-theme="dark"] .search-highlight-btn:hover:not(:disabled) {
+  color: #c9e2fb;
+  background-color: #232d3b;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] .search-filter[aria-pressed="true"],
+html[data-theme="dark"] .search-page-btn.is-current,
+html[data-theme="dark"] .search-page-btn[aria-current="page"] {
+  color: #0d1b2a;
+  background-color: #6cb0f0;
+  border-color: #6cb0f0;
+}
+
+html[data-theme="dark"] .search-filter[aria-pressed="true"]:hover,
+html[data-theme="dark"] .search-page-btn.is-current:hover,
+html[data-theme="dark"] .search-page-btn[aria-current="page"]:hover {
+  color: #0d1b2a;
+  background-color: #8cc4f7;
+  border-color: #8cc4f7;
+}
+
+html[data-theme="dark"] .search-page-btn:disabled,
+html[data-theme="dark"] .search-highlight-btn:disabled {
+  color: #8b949e;
+  background-color: #181c22;
+  border-color: #363d47;
+}
+
+html[data-theme="dark"] .search-page-ellipsis {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] .site-search-submit:focus-visible,
+html[data-theme="dark"] .search-page-submit:focus-visible,
+html[data-theme="dark"] .search-page-clear:focus-visible,
+html[data-theme="dark"] .search-filter:focus-visible,
+html[data-theme="dark"] .search-page-btn:focus-visible,
+html[data-theme="dark"] .search-highlight-btn:focus-visible,
+html[data-theme="dark"] #main-content p.search-status:focus-visible,
+html[data-theme="dark"] #main-content a.search-result-title:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] .search-highlight-bar {
+  color: #e6e9ee;
+  background-color: #19222d;
+  border-color: #364b63;
+  border-left-color: #6cb0f0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .search-highlight-summary {
+  color: #e6e9ee;
+}
+
+html[data-theme="dark"] mark.search-page-hit {
+  color: #fff3c4;
+  background-color: #5c4a12;
+}
+
+html[data-theme="dark"] mark.search-page-hit-active {
+  color: #0d1b2a;
+  background-color: #ffd04d;
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content ol.search-results > li.search-result {
+  background-color: #181c22;
+  border-color: #2d333b;
+}
+
+html[data-theme="dark"] #main-content a.search-result-title {
+  color: #6cb0f0;
+}
+
+html[data-theme="dark"] #main-content a.search-result-title:hover {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] #main-content p.search-result-meta,
+html[data-theme="dark"] #main-content p.search-result-url {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] .search-result-section {
+  color: #8cc4f7;
+  background-color: #1c2736;
+  border-color: #2c3f56;
+}
+
+html[data-theme="dark"] #main-content p.search-result-excerpt {
+  color: #c7cbd1;
+}
+
+html[data-theme="dark"] .search-results mark {
+  color: #fff3c4;
+  background-color: #5c4a12;
+}
+
+html[data-theme="dark"] #main-content p.search-noscript {
+  color: #c7cbd1;
+  background-color: #19222d;
+  border-color: #2c3e52;
+}
+
+html[data-theme="dark"] .top-utility-bar {
+  border-bottom-color: #2d333b;
+}
+
+html[data-theme="dark"] .site-search-overlay {
+  color: #c7cbd1;
+  background-color: #1c2128;
+  border-color: #768390;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] a.site-search-option {
+  color: #c7cbd1;
+}
+
+html[data-theme="dark"] a.site-search-option:hover {
+  background-color: #232a33;
+  border-color: #3a4450;
+}
+
+html[data-theme="dark"] a.site-search-option.is-active {
+  background-color: #233142;
+  border-color: #6cb0f0;
+  box-shadow: inset 3px 0 #6cb0f0;
+}
+
+html[data-theme="dark"] a.site-search-option:focus-visible,
+html[data-theme="dark"] a.site-search-see-all:focus-visible {
+  outline-color: #8cc4f7;
+}
+
+html[data-theme="dark"] .site-search-option-title,
+html[data-theme="dark"] a.site-search-see-all {
+  color: #8cc4f7;
+}
+
+html[data-theme="dark"] .site-search-option-meta {
+  color: #a3adb8;
+}
+
+html[data-theme="dark"] .site-search-option-excerpt,
+html[data-theme="dark"] .site-search-overlay-empty {
+  color: #c7cbd1;
+}
+
+html[data-theme="dark"] .site-search-overlay mark {
+  color: #fff3c4;
+  background-color: #5c4a12;
+}
+
+html[data-theme="dark"] .site-search-overlay-footer {
+  border-top-color: #2d333b;
+}
+
+html[data-theme="dark"] a.site-search-see-all:hover {
+  color: #c9e2fb;
+  background-color: #232a33;
 }
