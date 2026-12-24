@@ -1944,6 +1944,65 @@ input.search-page-input {
   border-radius: 999px;
 }
 
+.search-result-page {
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #334155;
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+}
+
+.search-excerpt-page {
+  display: inline-block;
+  padding: 0 5px;
+  margin-right: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  vertical-align: baseline;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: #174a7e;
+  background-color: #eef4fb;
+  border: 1px solid #c5d9ef;
+  border-radius: 4px;
+}
+
+#main-content a.search-result-direct-pdf {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 26px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #174a7e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background-color: #f4f8fc;
+  border: 1px solid #b6cde6;
+  border-radius: 5px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#main-content a.search-result-direct-pdf:hover {
+  color: #174a7e;
+  background-color: #e4effa;
+  border-color: #2268b2;
+}
+
+#main-content a.search-result-direct-pdf:focus-visible {
+  outline: 2px solid #2268b2;
+  outline-offset: 2px;
+}
+
 #main-content p.search-result-excerpt {
   margin: 0 0 6px;
   font-size: 14px;
@@ -2185,10 +2244,21 @@ mark.search-page-hit-active {
 }
 
 .site-search-overlay[hidden],
+.site-search-overlay-note[hidden],
 .site-search-overlay-list[hidden],
 .site-search-overlay-empty[hidden],
 .site-search-overlay-footer[hidden] {
   display: none;
+}
+
+.site-search-overlay-note {
+  margin: 0;
+  padding: 8px 14px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: inherit;
+  border-bottom: 1px solid rgba(128, 138, 150, 0.28);
 }
 
 .site-search-overlay-list {
@@ -2379,5 +2449,14 @@ a.site-search-see-all:focus-visible {
 
   #main-content ol.search-results > li.search-result {
     padding: 12px;
+  }
+
+  #main-content p.search-result-meta {
+    gap: 6px 10px;
+  }
+
+  #main-content a.search-result-direct-pdf {
+    min-height: 36px;
+    padding: 6px 12px;
   }
 }

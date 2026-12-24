@@ -841,7 +841,8 @@ html[data-theme="dark"] .search-filter:focus-visible,
 html[data-theme="dark"] .search-page-btn:focus-visible,
 html[data-theme="dark"] .search-highlight-btn:focus-visible,
 html[data-theme="dark"] #main-content p.search-status:focus-visible,
-html[data-theme="dark"] #main-content a.search-result-title:focus-visible {
+html[data-theme="dark"] #main-content a.search-result-title:focus-visible,
+html[data-theme="dark"] #main-content a.search-result-direct-pdf:focus-visible {
   outline-color: #8cc4f7;
 }
 
@@ -890,6 +891,30 @@ html[data-theme="dark"] .search-result-section {
   color: #8cc4f7;
   background-color: #1c2736;
   border-color: #2c3f56;
+}
+
+html[data-theme="dark"] .search-result-page {
+  color: #d5dce6;
+  background-color: #252c35;
+  border-color: #3d4856;
+}
+
+html[data-theme="dark"] .search-excerpt-page {
+  color: #9ecbff;
+  background-color: #1c2736;
+  border-color: #314660;
+}
+
+html[data-theme="dark"] #main-content a.search-result-direct-pdf {
+  color: #8cc4f7;
+  background-color: #1c2736;
+  border-color: #364b63;
+}
+
+html[data-theme="dark"] #main-content a.search-result-direct-pdf:hover {
+  color: #c9e2fb;
+  background-color: #233142;
+  border-color: #6cb0f0;
 }
 
 html[data-theme="dark"] #main-content p.search-result-excerpt {
